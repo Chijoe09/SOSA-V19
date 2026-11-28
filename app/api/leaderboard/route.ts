@@ -3,28 +3,27 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 /*
-  SOSA Leadership Board (shared by all phones).
+  SOSA points - REAL Upstash Redis ONLY (the Vercel KV store connected to this project).
+  There is NO in-memory fallback. If KV_REST_API_URL / KV_REST_API_TOKEN are missing, every request throws
+  and returns an error, so points can never silently live somewhere that resets.
 
-  MERGE, never overwrite:
-    board[user]  = highest ORDER points ever reported for that user (Math.max)
-    bonus[user]  = referral bonus earned on the server (20% of the buyer's order points, once per orderId)
-    floor[user]  = highest TOTAL the user's own phone ever saw for them (used to rebuild after a redeploy)
-    total(user)  = Math.max(board + bonus, floor)
+  Keys (same names already in your Redis):
+    sosa:lb:board            hash  user -> ORDER points (highest ever reported; never goes down)
+    sosa:lb:bonus            hash  user -> referral / bonus points (only ever added to)
+    sosa:lb:seen:ref-<buyer> key   claimed once per REFERRED user => the 5-pt referral reward is paid once
+    sosa:lb:ledger           list  points history / audit log
+  total(user) = board + bonus   (the header AND the Leadership Board both read this same total)
 
-  Storage: if KV_REST_API_URL + KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL + _TOKEN) exist, data lives in
-  Redis and survives redeploys. If not, it lives in server memory (globalThis) which Vercel wipes on every
-  redeploy and which is NOT shared between server instances: phones then rebuild it by syncing on login.
+  Referral rule: referrer gets 5 pts, ONCE per referred user, when that user completes their FIRST PAID order.
 */
+
+const REFERRAL_POINTS = 5;
 
 // "chijoe09i" is a typo of "chijoe09": always merged into chijoe09
 const ALIASES: Record<string, string> = { chijoe09i: "chijoe09" };
 
-// EXISTING POINTS - applied once so a redeploy never resets them. Real syncs can only RAISE the order points.
-// (chijoe09: 20.3 order points + 0.4 bonus = 20.7). You can delete these two lines once Redis is connected.
-const SEED_BOARD: Record<string, number> = { ifecolight: 38.1, chijoe09: 20.3 };
-const SEED_BONUS: Record<string, number> = { chijoe09: 0.4 };
-
-const WARNING = "Server storage not connected: board lives in memory and is rebuilt from phone syncs after a redeploy";
+// ONE-TIME BACKFILL: @davinsky already bought through @chijoe09's link and @chijoe09 got 0 -> +5, once.
+const BACKFILL = { referrer: "chijoe09", buyer: "davinsky" };
 
 const normUser = (v: any) => {
   let k = String(v ?? "").replace("@", "").toLowerCase().trim();
@@ -37,93 +36,103 @@ const num = (v: any, max: number) => {
 };
 const round = (n: number) => Math.round(n * 100) / 100;
 
-// ---------- storage ----------
-const g: any = globalThis as any;
-const kvUrl = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
-const kvToken = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
-const persistent = () => !!(kvUrl() && kvToken());
-
+// ---------- Upstash Redis REST (the only storage) ----------
 async function redis(cmd: (string | number)[]): Promise<any> {
-  const r = await fetch(kvUrl(), {
+  const url = process.env.KV_REST_API_URL;
+  const token = process.env.KV_REST_API_TOKEN;
+  if (!url || !token) {
+    throw new Error("KV_REST_API_URL / KV_REST_API_TOKEN missing - Upstash Redis is not connected to this deployment");
+  }
+  const r = await fetch(url, {
     method: "POST",
-    headers: { Authorization: "Bearer " + kvToken(), "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: JSON.stringify(cmd),
     cache: "no-store",
   });
   const j: any = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(j.error || "storage error " + r.status);
+  if (!r.ok || j.error) throw new Error("Redis error: " + (j.error || r.status));
   return j.result;
 }
 
-type Name = "board" | "bonus" | "floor";
-const memMap = (n: Name): Map<string, number> => g["__sosa_" + n] || (g["__sosa_" + n] = new Map<string, number>());
-const memSeen = (): Set<string> => g.__sosa_seen || (g.__sosa_seen = new Set<string>());
-
-async function readAll(n: Name): Promise<Map<string, number>> {
-  if (!persistent()) return memMap(n);
-  const flat: any[] = (await redis(["HGETALL", "sosa:lb:" + n])) || [];
+type Hash = "board" | "bonus";
+async function readAll(h: Hash): Promise<Map<string, number>> {
+  const flat: any[] = (await redis(["HGETALL", "sosa:lb:" + h])) || [];
   const m = new Map<string, number>();
   for (let i = 0; i + 1 < flat.length; i += 2) m.set(String(flat[i]), Number(flat[i + 1]) || 0);
   return m;
 }
-async function setVal(n: Name, k: string, v: number) {
-  if (!persistent()) memMap(n).set(k, v);
-  else await redis(["HSET", "sosa:lb:" + n, k, String(v)]);
+const getVal = async (h: Hash, user: string): Promise<number> => Number(await redis(["HGET", "sosa:lb:" + h, user])) || 0;
+const setVal = (h: Hash, user: string, v: number) => redis(["HSET", "sosa:lb:" + h, user, String(v)]);
+const addVal = (h: Hash, user: string, d: number) => redis(["HINCRBYFLOAT", "sosa:lb:" + h, user, String(d)]);
+// true only the FIRST time this key is claimed (once-only gate)
+const claim = async (key: string): Promise<boolean> => (await redis(["SET", "sosa:lb:" + key, "1", "NX"])) === "OK";
+const exists = async (key: string): Promise<boolean> => Number(await redis(["EXISTS", "sosa:lb:" + key])) === 1;
+
+async function pushLedger(e: { user: string; reason: string; points_added: number; order_id: string; referred_user: string }) {
+  await redis(["LPUSH", "sosa:lb:ledger", JSON.stringify({ ...e, points_added: round(e.points_added), date: new Date().toISOString() })]);
+  await redis(["LTRIM", "sosa:lb:ledger", 0, 4999]);
 }
-async function addVal(n: Name, k: string, d: number) {
-  if (!persistent()) memMap(n).set(k, (memMap(n).get(k) || 0) + d);
-  else await redis(["HINCRBYFLOAT", "sosa:lb:" + n, k, String(d)]);
+async function readLedger(user: string): Promise<any[]> {
+  const all: string[] = (await redis(["LRANGE", "sosa:lb:ledger", 0, 4999])) || [];
+  return all.map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter((e: any) => e && e.user === user);
 }
-async function markSeen(id: string): Promise<boolean> {
-  if (!persistent()) {
-    const s = memSeen();
-    if (s.has(id)) return false;
-    s.add(id);
-    return true;
+// every bonus point goes through here, so every point has an audit-log row
+async function award(user: string, reason: string, points: number, orderId: string, referredUser: string) {
+  await addVal("bonus", user, points);
+  await pushLedger({ user, reason, points_added: points, order_id: orderId, referred_user: referredUser });
+}
+
+// +5 for @chijoe09 because @davinsky already bought. Own once-only key, so it can never pay twice.
+async function ensureBackfill() {
+  if (await claim("seen:ref-backfill-" + BACKFILL.buyer + "-" + BACKFILL.referrer)) {
+    await award(BACKFILL.referrer, "referral_reward_backfill", REFERRAL_POINTS, "backfill-" + BACKFILL.buyer + "-first-order", BACKFILL.buyer);
+    // also close the live gate for this buyer so his later orders can't pay the referrer again
+    await claim("seen:ref-" + BACKFILL.buyer);
   }
-  return (await redis(["SET", "sosa:lb:seen:" + id, "1", "NX"])) === "OK";
-}
-async function ensureSeed() {
-  if (persistent()) {
-    if ((await redis(["SET", "sosa:lb:seeded", "1", "NX"])) !== "OK") return;
-    for (const [k, v] of Object.entries(SEED_BOARD)) await redis(["HSETNX", "sosa:lb:board", k, String(v)]);
-    for (const [k, v] of Object.entries(SEED_BONUS)) await redis(["HSETNX", "sosa:lb:bonus", k, String(v)]);
-    return;
-  }
-  if (g.__sosa_seeded) return;
-  g.__sosa_seeded = true;
-  for (const [k, v] of Object.entries(SEED_BOARD)) if (!memMap("board").has(k)) memMap("board").set(k, v);
-  for (const [k, v] of Object.entries(SEED_BONUS)) if (!memMap("bonus").has(k)) memMap("bonus").set(k, v);
 }
 
 async function buildBoard() {
-  const [board, bonus, floor] = await Promise.all([readAll("board"), readAll("bonus"), readAll("floor")]);
-  const users = new Set<string>([...Array.from(board.keys()), ...Array.from(bonus.keys()), ...Array.from(floor.keys())]);
+  const [board, bonus] = await Promise.all([readAll("board"), readAll("bonus")]);
+  const users = new Set<string>([...Array.from(board.keys()), ...Array.from(bonus.keys())]);
   const rows: { name: string; pts: number }[] = [];
   users.forEach((u) => {
     const k = normUser(u);
     if (!k) return;
-    const pts = Math.max((board.get(u) || 0) + (bonus.get(u) || 0), floor.get(u) || 0);
+    const pts = (board.get(u) || 0) + (bonus.get(u) || 0);
     const ex = rows.find((r) => r.name === "@" + k);
-    if (ex) ex.pts = round(ex.pts + pts); // an old alias row still in storage is merged, never shown twice
+    if (ex) ex.pts = round(ex.pts + pts); // an old alias row still in Redis is merged, never shown twice
     else rows.push({ name: "@" + k, pts: round(pts) });
   });
   rows.sort((a, b) => b.pts - a.pts);
   return rows;
 }
-const info = () => (persistent() ? { persistent: true, storage: "redis" } : { persistent: false, storage: "memory", warning: WARNING });
 
-// GET -> the whole board
-export async function GET() {
+// GET               -> the whole board (same numbers the header uses)
+// GET ?history=user -> points history / audit log for one user
+// GET ?debug=user   -> raw Redis values for one user (read-only check)
+export async function GET(req: Request) {
   try {
-    await ensureSeed();
-    return NextResponse.json({ ok: true, board: await buildBoard(), ...info() });
+    await ensureBackfill();
+    const sp = new URL(req.url).searchParams;
+    const history = sp.get("history");
+    if (history) return NextResponse.json({ ok: true, user: normUser(history), history: await readLedger(normUser(history)), storage: "upstash-redis" });
+    const dbg = sp.get("debug");
+    if (dbg) {
+      const u = normUser(dbg);
+      const [b, bo] = await Promise.all([getVal("board", u), getVal("bonus", u)]);
+      return NextResponse.json({
+        ok: true, user: u, storage: "upstash-redis",
+        "sosa:lb:board": b, "sosa:lb:bonus": bo, total: round(b + bo),
+        backfill_done: await exists("seen:ref-backfill-" + BACKFILL.buyer + "-" + BACKFILL.referrer),
+      });
+    }
+    return NextResponse.json({ ok: true, board: await buildBoard(), storage: "upstash-redis" });
   } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || "Server error", board: [], ...info() }, { status: 500 });
+    return NextResponse.json({ ok: false, error: e?.message || "Server error", board: [] }, { status: 500 });
   }
 }
 
-// POST { buyer, buyerPts, referrer, orderId, orderTotal, knownTotal? } -> merge, then return the whole board
+// POST { buyer, buyerPts, referrer, orderId, orderTotal }
 export async function POST(req: Request) {
   try {
     const body: any = await req.json().catch(() => ({}));
@@ -131,31 +140,37 @@ export async function POST(req: Request) {
     if (!buyer) return NextResponse.json({ ok: false, error: "buyer required" }, { status: 400 });
     const referrer = normUser(body.referrer);
     const buyerPts = num(body.buyerPts, 1e7);
-    const knownTotal = num(body.knownTotal, 1e7);
     const orderTotal = num(body.orderTotal, 1e4);
     const orderId = String(body.orderId ?? "").trim().slice(0, 80);
+    const isSync = orderId.startsWith("sync-");
 
-    await ensureSeed();
+    await ensureBackfill();
 
-    // MERGE: points only go up
+    // 1) ORDER points: merge, never down. Every increase goes to the audit log.
     if (buyerPts > 0) {
-      const cur = (await readAll("board")).get(buyer) || 0;
-      if (buyerPts > cur) await setVal("board", buyer, buyerPts);
-    }
-    if (knownTotal > 0) {
-      const cur = (await readAll("floor")).get(buyer) || 0;
-      if (knownTotal > cur) await setVal("floor", buyer, knownTotal);
-    }
-    // Referral bonus: 10% of order points, FIRST order only, max 5 pts per invitee.
-    let bonusGiven = 0;
-    if (referrer && referrer !== buyer && orderId && orderTotal > 0) {
-      if (await markSeen(`ref-first-${buyer}`)) {
-        bonusGiven = Math.min(5, round(orderTotal * 10 * 0.1));
-        await addVal("bonus", referrer, bonusGiven);
+      const cur = await getVal("board", buyer);
+      if (buyerPts > cur + 1e-9) {
+        await setVal("board", buyer, buyerPts);
+        await pushLedger({ user: buyer, reason: isSync ? "order_points_sync" : "order_points", points_added: buyerPts - cur, order_id: orderId, referred_user: "" });
       }
     }
-    return NextResponse.json({ ok: true, bonusGiven, board: await buildBoard(), ...info() });
+
+    // 2) REFERRAL: referrer +5 pts, ONCE per referred user, on that user's FIRST PAID order only.
+    let referralPaid = 0;
+    let referralNote = "";
+    if (referrer && referrer !== buyer && orderId && !isSync && orderTotal > 0) {
+      const pointsBeforeThisOrder = buyerPts - orderTotal * 10; // buyerPts is cumulative and already includes this order
+      if (pointsBeforeThisOrder > 0.05) {
+        referralNote = "not_first_paid_order";
+      } else if (await claim("seen:ref-" + buyer)) {
+        await award(referrer, "referral_reward", REFERRAL_POINTS, orderId, buyer);
+        referralPaid = REFERRAL_POINTS;
+      } else {
+        referralNote = "already_paid_for_this_user";
+      }
+    }
+    return NextResponse.json({ ok: true, referralPaid, referralNote, board: await buildBoard(), storage: "upstash-redis" });
   } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || "Server error", ...info() }, { status: 500 });
+    return NextResponse.json({ ok: false, error: e?.message || "Server error" }, { status: 500 });
   }
 }
