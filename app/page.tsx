@@ -94,22 +94,36 @@ const getAppTourRect = (step: number) => {
   return { top, left, width: right - left, height: bottom - top };
 };
 
+// ===== Leadership Board helpers =====
+const BOARD_ALIASES: Record<string, string> = { chijoe09i: "chijoe09" }; // typo account -> real account
+const normUser = (v: any) => {
+  let k = String(v ?? "").replace("@", "").toLowerCase().trim();
+  if (BOARD_ALIASES[k]) k = BOARD_ALIASES[k];
+  return k;
+};
+const normRef = normUser; // used for EVERY referrer (link ?ref=, sosa_referred_by, order post)
+
+// One row per person from the SERVER board (the same numbers the header shows). "You" is only a label.
+// Local points can never lower the server total (Math.max). Sorted high to low.
+const buildBoard = (sharedBoard: any[], user: string | null, myPoints: number) => {
+  const map: Record<string, number> = Object.create(null);
+  (Array.isArray(sharedBoard) ? sharedBoard : []).forEach((u: any) => {
+    const k = normUser(u && u.name);
+    if (!k) return;
+    map[k] = (map[k] || 0) + (Number(u.pts) || 0);
+  });
+  const me = user ? normUser(user) : "";
+  if (me) map[me] = Math.max(map[me] || 0, myPoints);
+  return Object.keys(map)
+    .map((k) => ({ key: k, name: "@" + k, pts: map[k], you: k === me }))
+    .sort((a, b) => b.pts - a.pts);
+};
+
+// The ONE SOSA logo: public/sosa-logo.png (same box size as before)
 function SosaLogo() {
   return (
     <div style={{ width: 56, height: 62, background: "#FFF8DC", borderRadius: 10, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <svg width="54" height="60" viewBox="0 0 54 60" style={{ display: "block" }}>
-        <defs><clipPath id="egg2"><ellipse cx="27" cy="30" rx="25" ry="28" /></clipPath></defs>
-        <ellipse cx="27" cy="30" rx="25" ry="28" fill="#fff" />
-        <g clipPath="url(#egg2)">
-          <rect x="0" y="0" width="54" height="60" fill="#fff" />
-          <path d="M0 12 Q27 4 54 10 L54 20 Q27 12 0 20 Z" fill="#0096e6" />
-          <path d="M0 26 Q27 18 54 24 L54 34 Q27 26 0 34 Z" fill="#ffc107" />
-          <path d="M0 40 Q27 32 54 38 L54 48 Q27 40 0 48 Z" fill="#e53935" />
-          <path d="M0 52 Q27 44 54 52 L54 60 L0 60 Z" fill="#00843d" />
-        </g>
-        <text x="27" y="52" textAnchor="middle" style={{ fontSize: 8.5, fontWeight: 900, fill: "#00843d", fontFamily: "Arial" }}>SOSA</text>
-        <text x="27" y="59" textAnchor="middle" style={{ fontSize: 6.5, fontWeight: 700, fill: "#fff", fontFamily: "Arial" }}>Outfits</text>
-      </svg>
+      <img src="/sosa-logo.png" alt="SOSA Outfits" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
     </div>
   );
 }
@@ -391,9 +405,11 @@ const [tourRef, setTourRef] = useState("");
 const [sharedBoard, setSharedBoard] = useState<any[]>([]);
 const loadSharedBoard = async () => {
   try {
-    const r = await fetch("/api/leaderboard");
+    const r = await fetch("/api/leaderboard", { cache: "no-store" });
+    if (!r.ok) return;
     const j = await r.json();
-    if (j.board) setSharedBoard(j.board);
+    const rows: any[] = Array.isArray(j) ? j : Array.isArray(j && j.board) ? j.board : [];
+    setSharedBoard(rows);
   } catch {}
 };
 useEffect(() => {
@@ -401,13 +417,34 @@ useEffect(() => {
   try {
     const r = new URLSearchParams(window.location.search).get("ref");
     if (r) {
-      const clean = r.replace("@", "").trim().toLowerCase();
+      const clean = normRef(r);
       setTourRef(clean);
       localStorage.setItem("sosa_referred_by", clean);
       setPopup("tour");
     }
   } catch {}
 }, []);
+
+  // Sync my ORDER points to the server on login (never any bonus), then reload the board
+  useEffect(() => {
+    if (!user) return;
+    const me = normUser(user);
+    let mirror = 0;
+    try { mirror = parseFloat(localStorage.getItem(pointsKey(user)) || "0") || 0; } catch {}
+    const fromOrders = orders.filter((o) => o.status && o.status.includes("PAID")).reduce((sum, o) => sum + parseFloat(o.total || "0"), 0) * 10;
+    const myPts = Math.max(mirror, fromOrders);
+    if (myPts > 0) {
+      fetch("/api/leaderboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ buyer: user, buyerPts: myPts, referrer: "", orderId: "sync-" + me, orderTotal: 0 }),
+      }).then(() => loadSharedBoard()).catch(() => {});
+    } else {
+      loadSharedBoard();
+    }
+  }, [user]);
+  // Reload the board EVERY time the Leadership Board opens
+  useEffect(() => { if (panel === "board") loadSharedBoard(); }, [panel]);
 
   // ===== App Tour (replayable from the side menu) =====
   const [appTourOpen, setAppTourOpen] = useState(false);
@@ -563,7 +600,7 @@ useEffect(() => {
     const pts = nextOrders.filter((o) => o.status && o.status.includes("PAID")).reduce((sum, o) => sum + parseFloat(o.total || "0"), 0) * 10;
     localStorage.setItem(pointsKey(user), pts.toFixed(1));
     if (status.includes("PAID")) {
-      const refBy = (localStorage.getItem("sosa_referred_by") || "").toLowerCase();
+      const refBy = normRef(localStorage.getItem("sosa_referred_by") || "");
       fetch("/api/leaderboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -685,15 +722,9 @@ useEffect(() => {
     return catOk && (!q || hay.includes(q));
   });
 
-// Leadership Board: REAL shared board from backend, sort HIGH to LOW
-const boardAll: any[] = (() => {
-  const map: any = {};
-  sharedBoard.forEach((u: any) => { map[String(u.name).replace("@","").toLowerCase()] = Number(u.pts) || 0; });
-  if (user) map[user.toLowerCase()] = myPoints;
-  return Object.keys(map)
-    .map((k) => ({ name: "@" + k, pts: map[k], you: k === (user || "").toLowerCase() }))
-    .sort((a, b) => b.pts - a.pts);
-})();
+// Leadership Board + header points: ONE source (server board). Local points can only fill in if the server has less.
+const boardAll: any[] = buildBoard(sharedBoard, user, myPoints);
+const myShownPts: number = (boardAll.find((u: any) => u.you) || { pts: myPoints }).pts;
 const boardTop = boardAll.slice(0, 10);
 const myBoardIdx = boardAll.findIndex((u) => u.you);
 
@@ -887,13 +918,13 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       {popupUI}
       {appTourUI}
       {welcomeOpen && (
-        <div role="status" style={{ position: "relative", background: "#f5b301", color: "#000", margin: "8px 12px 0", padding: "10px 32px 10px 12px", borderRadius: 12, boxSizing: "border-box" }}>
-          <button aria-label="Close" onClick={closeWelcome} style={{ position: "absolute", top: 4, right: 6, background: "transparent", border: 0, color: "#000", fontSize: 16, fontWeight: 800, lineHeight: 1, padding: 4 }}>X</button>
-          <div style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.4 }}>{"Welcome to SOSA Outfits — Luxury wears, shoes & bags. Shop with Pi."}</div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 8 }}>
-            <button onClick={closeWelcome} style={{ background: "#000", color: "#f5b301", border: 0, borderRadius: 20, padding: "6px 12px", fontSize: 11, fontWeight: 800 }}>Continue Shopping</button>
-            <span style={{ fontSize: 11, fontWeight: 700 }}>{"Closing in " + welcomeLeft + "..."}</span>
-          </div>
+        <div role="dialog" aria-label="Welcome" style={{ position: "fixed", inset: 0, zIndex: 95, background: "#000", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 20, textAlign: "center", boxSizing: "border-box", overflowY: "auto" }}>
+          <button aria-label="Close" onClick={closeWelcome} style={{ position: "absolute", top: 12, right: 14, background: "transparent", border: 0, color: "#fff", fontSize: 22, fontWeight: 800, lineHeight: 1, padding: 8 }}>X</button>
+          <img src="/sosa-logo.png" alt="SOSA Outfits" style={{ width: "min(72vw, 300px)", height: "auto", borderRadius: 18, display: "block" }} />
+          <h1 style={{ margin: "18px 0 4px", fontSize: 26, fontWeight: 900, lineHeight: 1.2 }}>Welcome to SOSA Outfits</h1>
+          <p style={{ margin: "0 0 22px", fontSize: 14, color: "#ccc" }}>{"Luxury wears, shoes & bags. Shop with Pi."}</p>
+          <button onClick={closeWelcome} style={{ width: "100%", maxWidth: 300, background: "#f5b301", color: "#000", border: 0, borderRadius: 30, padding: "16px 0", fontSize: 17, fontWeight: 900 }}>Continue Shopping</button>
+          <p style={{ margin: "12px 0 0", fontSize: 13, color: "#aaa" }}>{"Opening shop in " + welcomeLeft + "..."}</p>
         </div>
       )}
       <div style={{ padding: "12px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -906,7 +937,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
             <h1 style={{ fontSize: 22, lineHeight: 1.1, margin: 0, fontWeight: 900 }}>SOPHISTICATED<br />SAMPLES</h1>
             <p style={{ fontSize: 14, margin: "4px 0 0", fontWeight: 900, color: mainText }}>SOSA Outfits</p>
             <p style={{ fontSize: 12, margin: "2px 0 0", fontWeight: 800, color: "#f5b301" }}>Logged in as @{user}{ratingAvg ? <span style={{ marginLeft: 8 }}>★ {ratingAvg}</span> : null}</p>
-            <p style={{ fontSize: 11, margin: "2px 0 0", color: subText2 }}>Test Pi | {myPoints.toFixed(1)} pts | 18 Products</p>
+            <p style={{ fontSize: 11, margin: "2px 0 0", color: subText2 }}>Test Pi | {myShownPts.toFixed(1)} pts | 18 Products</p>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 6, flexShrink: 0 }}>
@@ -1051,7 +1082,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
                 <span style={{ color: "#b45309", fontWeight: 800 }}>{u.pts.toFixed(1)} pts</span>
               </div>
             ))}
-            {myBoardIdx >= 4 && <div style={{ marginTop: 10, background: "#ffe066", borderRadius: 8, padding: "10px 6px", fontWeight: 800, fontSize: 13 }}>Your Rank: #{myBoardIdx + 1} - {myPoints.toFixed(1)} pts</div>}
+            {myBoardIdx >= boardTop.length && <div style={{ marginTop: 10, background: "#ffe066", borderRadius: 8, padding: "10px 6px", fontWeight: 800, fontSize: 13 }}>Your Rank: #{myBoardIdx + 1} - {myShownPts.toFixed(1)} pts</div>}
           </div>
         </div>
       )}
