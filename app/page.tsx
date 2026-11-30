@@ -41,26 +41,21 @@ const warmPiServer = async () => {
   await Promise.race([Promise.all([post("/api/pi/approve"), post("/api/pi/complete")]), new Promise((r) => setTimeout(r, 4000))]);
 };
 
-const PRODUCTS = [
-  { id: 1, name: "Classic Heel", cat: "SOSA • HEEL", price: "0.05 Pi", color: "Black", desc: "Elegant classic heel for church, wedding & office. Comfortable sole, made in Nigeria." },
-  { id: 2, name: "Royal Heel", cat: "SOSA • HEEL", price: "0.04 Pi", color: "Black", desc: "Royal look, soft inner pad. Perfect for owambe & special occasions." },
-  { id: 3, name: "Lagos Heel", cat: "SOSA • HEEL", price: "0.03 Pi", color: "Black", desc: "Light Lagos everyday heel. Easy to walk in, strong & durable." },
-  { id: 4, name: "Executive Heel", cat: "SOSA • HEEL", price: "0.05 Pi", color: "Black", desc: "Sharp executive heel for office & meetings. Clean, classy finish." },
-  { id: 5, name: "Heritage Heel", cat: "SOSA • HEEL", price: "0.04 Pi", color: "Black", desc: "Heritage design with Nigerian style. Strong, beautiful, trusted." },
-  { id: 6, name: "Classic Flat", cat: "SOSA • FLAT", price: "0.05 Pi", color: "Black", desc: "Classic flat for everyday comfort. Church, office, market, all day." },
-  { id: 7, name: "Royal Flat", cat: "SOSA • FLAT", price: "0.04 Pi", color: "Black", desc: "Royal flat with soft cushion. Elegant but comfortable." },
-  { id: 8, name: "Lagos Flat", cat: "SOSA • FLAT", price: "0.03 Pi", color: "Black", desc: "Light Lagos flat. Walk anywhere in Lagos with ease." },
-  { id: 9, name: "Executive Flat", cat: "SOSA • FLAT", price: "0.05 Pi", color: "Black", desc: "Executive flat for work. Neat, professional, comfortable." },
-  { id: 10, name: "Heritage Flat", cat: "SOSA • FLAT", price: "0.04 Pi", color: "Black", desc: "Heritage flat - Nigerian craft, modern comfort." },
-  { id: 11, name: "Classic Palm Slide", cat: "SOSA • SLIDE", price: "0.04 Pi", color: "Black", desc: "Classic palm slide. Easy to wear, easy to wash, very comfortable." },
-  { id: 12, name: "Royal Palm Slide", cat: "SOSA • SLIDE", price: "0.04 Pi", color: "Black", desc: "Royal palm slide - soft, classy, premium feel." },
-  { id: 13, name: "Lagos Palm Slide", cat: "SOSA • SLIDE", price: "0.03 Pi", color: "Black", desc: "Lagos palm slide for home & street. Light & strong." },
-  { id: 14, name: "Executive Palm Slide", cat: "SOSA • SLIDE", price: "0.05 Pi", color: "Black", desc: "Executive palm slide - clean look for smart casual." },
-  { id: 15, name: "Heritage Palm Slide", cat: "SOSA • SLIDE", price: "0.04 Pi", color: "Black", desc: "Heritage palm slide - our signature Nigerian slide." },
-  { id: 16, name: "SOSA Signature Heel", cat: "NEW #16 • FLAGSHIP", price: "0.06 Pi", color: "Black", desc: "NEW #16 - Our flagship. Signature SOSA heel, premium finish, limited stock. The one everyone will ask about." },
-  { id: 17, name: "Gold Bag", cat: "SOSA • BAG", price: "0.06 Pi", color: "Gold", desc: "Luxury gold bag for owambe, church & outing. Strong, classy, made in Nigeria." },
-  { id: 18, name: "Silver Bag", cat: "SOSA • BAG", price: "0.06 Pi", color: "Silver", desc: "Elegant silver bag for owambe, church & outing. Light, strong, premium finish." },
-];
+// Products come from Supabase through /api/products (no hardcoded list).
+const COLOR_WORDS = ["Gold", "Silver", "Red", "Black"];
+const rowToShopProduct = (r: any) => {
+  const name = String((r && r.name) || "");
+  const category = String((r && r.category) || "").trim();
+  return {
+    id: r.id,
+    name,
+    cat: category ? "SOSA • " + category.toUpperCase() : "SOSA",
+    price: Number(r.price || 0) + " Pi",
+    color: COLOR_WORDS.find((c) => name.toLowerCase().includes(c.toLowerCase())) || "Black",
+    desc: String((r && r.description) || ""),
+    image_url: String((r && r.image_url) || ""),
+  };
+};
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
 
@@ -145,15 +140,39 @@ function Barcode({ code }: { code: string }) {
 }
 
 // Shared compact card sizes - used by BOTH the grid and the slideshow so they always match
-const CARD_MIN_H = 166;
+const CARD_MIN_H = 192;
 const cardBox: any = { background: "#fff", color: "#000", borderRadius: 10, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: CARD_MIN_H };
-const imgBox: any = { background: "#000", textAlign: "center", padding: "3px 2px", height: 30, display: "flex", flexDirection: "column", justifyContent: "center" };
+const imgBox: any = { background: "#000", textAlign: "center", padding: "3px 2px", height: 56, display: "flex", flexDirection: "column", justifyContent: "center", overflow: "hidden" };
 const bodyBox: any = { padding: 4, display: "flex", flexDirection: "column", gap: 3, flex: 1 };
 const nameSt: any = { fontSize: 10, fontWeight: 800, lineHeight: 1.15, minHeight: 23, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
 const priceSt: any = { fontSize: 10, fontWeight: 800, color: "#b45309", lineHeight: 1.2 };
 const descSt: any = { fontSize: 8, lineHeight: 1.25, height: 20, color: "#555", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
 const selSt: any = { flex: 1, minWidth: 0, height: 22, fontSize: 9, padding: 1, border: "1px solid #ddd", borderRadius: 5 };
 const cardBtn: any = { flex: 1, minWidth: 0, height: 36, border: 0, borderRadius: 6, fontSize: 9, fontWeight: 700, lineHeight: 1.15, padding: 0 };
+
+// Card photo: the real image_url, otherwise "Photo Coming Soon"
+function ProductPhoto({ p }: { p: any }) {
+  const [bad, setBad] = useState(false);
+  if (p.image_url && !bad) {
+    return (
+      <div style={{ ...imgBox, padding: 0 }}>
+        <img src={p.image_url} alt={p.name} loading="lazy" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      </div>
+    );
+  }
+  return (
+    <div style={imgBox}>
+      <div style={{ color: "#f5b301", fontSize: 7.5, fontWeight: 700, lineHeight: 1.2 }}>{p.cat}</div>
+      <div style={{ color: "#aaa", fontSize: 7.5, lineHeight: 1.2 }}>📷 Photo Coming Soon</div>
+    </div>
+  );
+}
+// Big photo in the product detail popup
+function BigPhoto({ url }: { url: string }) {
+  const [bad, setBad] = useState(false);
+  if (url && !bad) return <img src={url} alt="Product" onError={() => setBad(true)} style={{ width: "100%", maxHeight: 240, objectFit: "contain", borderRadius: 8, marginTop: 8, display: "block" }} />;
+  return <div style={{ color: "#aaa", fontSize: 10 }}>📷 Photo Coming Soon</div>;
+}
 
 // Home-page product slideshow: auto-slides every 3s, swipe, dots, pause on touch, tap = open that product
 function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice: (p: any) => any; onOpen: (p: any) => void }) {
@@ -223,10 +242,7 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
           const ch = getChoice(p);
           return (
             <div key={p.id} data-slide="1" onClick={() => onOpen(p)} style={{ ...cardBox, flex: "0 0 calc((100% - 12px) / 3)", scrollSnapAlign: "center", cursor: "pointer", opacity: i === active ? 1 : 0.8 }}>
-              <div style={imgBox}>
-                <div style={{ color: "#f5b301", fontSize: 7.5, fontWeight: 700, lineHeight: 1.2 }}>{p.cat}</div>
-                <div style={{ color: "#aaa", fontSize: 7.5, lineHeight: 1.2 }}>📷 Photo Coming Soon</div>
-              </div>
+              <ProductPhoto p={p} />
               <div style={bodyBox}>
                 <div style={nameSt}>{p.name}</div>
                 <div style={priceSt}>{p.price} • {ch.color}</div>
@@ -424,6 +440,26 @@ useEffect(() => {
     }
   } catch {}
 }, []);
+
+  // ===== Shop products: read from Supabase via /api/products =====
+  const [shopProducts, setShopProducts] = useState<any[]>([]);
+  const [productsState, setProductsState] = useState<"loading" | "ok" | "error">("loading");
+  const [productsErr, setProductsErr] = useState("");
+  const loadProducts = async () => {
+    setProductsState("loading");
+    try {
+      const r = await fetch("/api/products", { cache: "no-store" });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok || !Array.isArray(j.products)) throw new Error(j.error || "Error " + r.status);
+      setShopProducts(j.products.map(rowToShopProduct));
+      setProductsState("ok");
+      setProductsErr("");
+    } catch (e: any) {
+      setProductsState("error");
+      setProductsErr(String((e && e.message) || e));
+    }
+  };
+  useEffect(() => { loadProducts(); }, []);
 
   // Sync my ORDER points to the server on login (never any bonus), then reload the board
   useEffect(() => {
@@ -716,7 +752,7 @@ useEffect(() => {
   // Search + category filter (used by slideshow AND grid)
   const catWords: any = { Heel: "heel", Flat: "flat", "Palm Slide": "slide", Bag: "bag" };
   const q = search.trim().toLowerCase();
-  const visibleProducts = PRODUCTS.filter((p) => {
+  const visibleProducts = shopProducts.filter((p) => {
     const catOk = category === "All" || (p.name + " " + p.cat).toLowerCase().includes(catWords[category]);
     const hay = (p.name + " " + p.cat + " " + p.color + " " + p.desc).toLowerCase();
     return catOk && (!q || hay.includes(q));
@@ -937,7 +973,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
             <h1 style={{ fontSize: 22, lineHeight: 1.1, margin: 0, fontWeight: 900 }}>SOPHISTICATED<br />SAMPLES</h1>
             <p style={{ fontSize: 14, margin: "4px 0 0", fontWeight: 900, color: mainText }}>SOSA Outfits</p>
             <p style={{ fontSize: 12, margin: "2px 0 0", fontWeight: 800, color: "#f5b301" }}>Logged in as @{user}{ratingAvg ? <span style={{ marginLeft: 8 }}>★ {ratingAvg}</span> : null}</p>
-            <p style={{ fontSize: 11, margin: "2px 0 0", color: subText2 }}>Test Pi | {myShownPts.toFixed(1)} pts | 18 Products</p>
+            <p style={{ fontSize: 11, margin: "2px 0 0", color: subText2 }}>Test Pi | {myShownPts.toFixed(1)} pts | {productsState === "ok" ? shopProducts.length : "..."} Products</p>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 6, flexShrink: 0 }}>
@@ -956,18 +992,17 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
           <button key={c} onClick={() => setCategory(c)} style={{ flexShrink: 0, border: 0, borderRadius: 20, padding: "4px 11px", fontSize: 11, fontWeight: 700, background: category === c ? "#f5b301" : (dark ? "#222" : "#ddd"), color: category === c ? "#000" : mainText }}>{c}</button>
         ))}
       </div>
-      {visibleProducts.length === 0 && <p style={{ padding: "12px 12px 0", fontSize: 13, fontWeight: 700 }}>{'No products found for "' + search.trim() + '"'}</p>}
+      {productsState === "loading" && <p style={{ padding: "12px 12px 0", fontSize: 13, fontWeight: 700 }}>Loading products...</p>}
+      {productsState === "error" && <div style={{ margin: "12px 12px 0", background: "#3a0d0d", color: "#ff9b9b", borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 700 }}>{"Could not load products: " + productsErr}<div><button onClick={loadProducts} style={{ marginTop: 8, background: "#f5b301", color: "#000", border: 0, borderRadius: 20, padding: "8px 14px", fontSize: 12, fontWeight: 800 }}>Try again</button></div></div>}
+      {productsState === "ok" && visibleProducts.length === 0 && <p style={{ padding: "12px 12px 0", fontSize: 13, fontWeight: 700 }}>{search.trim() ? 'No products found for "' + search.trim() + '"' : "No products in the shop yet."}</p>}
       {visibleProducts.length > 0 && <div key={visibleProducts.map((p) => p.id).join(",")}><Slideshow products={visibleProducts} getChoice={getChoice} onOpen={(p: any) => { const ch = getChoice(p); setSelected({ ...p, size: ch.size, color: ch.color }); }} /></div>}
-      <p style={{ padding: "0 12px", fontSize: 12 }}>👇 Tap any product TO SEE details before you buy. 18 Products - Grid View</p>
+      <p style={{ padding: "0 12px", fontSize: 12 }}>👇 Tap any product TO SEE details before you buy. {productsState === "ok" ? shopProducts.length : "..."} Products - Grid View</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, padding: 8 }}>
         {visibleProducts.map((p) => {
           const ch = getChoice(p);
           return (
           <div key={p.id} style={cardBox}>
-            <div style={imgBox}>
-              <div style={{ color: "#f5b301", fontSize: 7.5, fontWeight: 700, lineHeight: 1.2 }}>{p.cat}</div>
-              <div style={{ color: "#aaa", fontSize: 7.5, lineHeight: 1.2 }}>📷 Photo Coming Soon</div>
-            </div>
+            <ProductPhoto p={p} />
             <div style={bodyBox}>
               <div style={nameSt}>{p.name}</div>
               <div style={priceSt}>{p.price} • {ch.color}</div>
@@ -994,7 +1029,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
             <div style={{ background: "#000", textAlign: "center", padding: 14, borderRadius: 10, marginTop: 10 }}>
               <div style={{ color: "#f5b301", fontSize: 10, fontWeight: 700 }}>{selected.cat}</div>
               <div style={{ color: "#fff", fontWeight: 800, fontSize: 16 }}>{selected.name}</div>
-              <div style={{ color: "#aaa", fontSize: 10 }}>📷 Photo Coming Soon</div>
+              <BigPhoto url={selected.image_url} />
             </div>
             <p style={{ fontWeight: 800, margin: "10px 0 0" }}>{selected.name}</p>
             <p style={{ color: "#b45309", fontWeight: 800, margin: "4px 0" }}>{selected.price} • Colour: {selected.color} • Size: {selected.size}</p>
