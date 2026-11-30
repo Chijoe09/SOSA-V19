@@ -1,164 +1,297 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useEffect, useRef } from "react";
 
-function fmtPhone(p: any){
-  let raw = String(p || '').trim();
-  let digits = raw.replace(/\D/g,'');
-  if(digits.startsWith('234') && digits.length===13){
-    return '+234 ' + digits.slice(3,6) + ' ' + digits.slice(6,9) + ' ' + digits.slice(9);
-  }
-  if(digits.startsWith('0') && digits.length===11){
-    return digits.slice(0,4) + ' ' + digits.slice(4,7) + ' ' + digits.slice(7);
-  }
-  if(digits.length===10 && digits.startsWith('8')){
-    return '0' + digits.slice(0,3) + ' ' + digits.slice(3,6) + ' ' + digits.slice(6);
-  }
-  return raw;
-}
-function phoneForLink(p: any){
-  let digits = String(p || '').replace(/\D/g,'');
-  if(digits.startsWith('234') && digits.length===13) return '+' + digits;
-  if(digits.startsWith('0') && digits.length===11) return '+234' + digits.slice(1);
-  if(digits.length===10) return '+234' + digits;
-  return String(p || '');
-}
+/*
+  SOSA Admin Lite - /admin
+  Everything here is read from / written to Supabase through the server routes (/api/admin/*).
+  No demo data, no localStorage, no Clear History. The password is only kept in sessionStorage
+  (gone when the tab closes) and is checked by the server on every request.
+*/
 
-export default function Admin(){
-  const [pass,setPass]=useState("");
-  const [ok,setOk]=useState(false);
-  const [orders,setOrders]=useState<any[]>([]);
-  const [name,setName]=useState("");
-  const [price,setPrice]=useState("");
-  const [desc,setDesc]=useState("");
+const PW_KEY = "sosa_admin_pw";
+const lagosTime = (iso: string) => {
+  try { return new Date(iso).toLocaleString("en-NG", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return String(iso || ""); }
+};
+const pi = (n: any) => String(Number(Number(n || 0).toFixed(4)));
 
-  const normalize=(o:any)=>{
-    if(o.delivered) return { ...o, paid:true, sent:true, delivered:true, tracking:"Delivered" };
-    if(o.sent) return { ...o, paid: !!o.paid || o.tracking==="Sent" || o.tracking==="Delivered", sent:true, delivered:false, tracking:"Sent" };
-    if(o.paid!==undefined || o.sent!==undefined || o.delivered!==undefined){
-      return { ...o, paid: !!o.paid, sent: !!o.sent, delivered: !!o.delivered };
-    }
-    const t = o.tracking || "Paid";
-    if(t==="Pending - Pay at Pickup") return { ...o, paid:false, sent:false, delivered:false, tracking:t };
-    if(t==="Paid") return { ...o, paid:true, sent:false, delivered:false, tracking:t };
-    if(t==="Sent") return { ...o, paid:true, sent:true, delivered:false, tracking:t };
-    if(t==="Delivered") return { ...o, paid:true, sent:true, delivered:true, tracking:t };
-    return { ...o, paid:true, sent:false, delivered:false, tracking:t };
-  };
+// shrink a phone photo before upload (phone photos are often 5 MB+; this keeps them ~300 KB)
+const shrinkPhoto = (file: File, maxSide = 1200, quality = 0.82): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = c.getContext("2d");
+      if (!ctx) { URL.revokeObjectURL(url); reject(new Error("This browser cannot prepare the photo")); return; }
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((b) => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error("Could not prepare the photo")); }, "image/jpeg", quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read this photo. Try a JPG or PNG.")); };
+    img.src = url;
+  });
 
-  const load=()=>{
-    try{
-      const raw=JSON.parse(localStorage.getItem("sosa_orders")||"[]");
-      setOrders(raw.map(normalize));
-    }catch{ setOrders([]); }
-  };
+const card: any = { background: "#111", border: "1px solid #2a2a2a", borderRadius: 12, padding: 12, marginTop: 10 };
+const input: any = { width: "100%", boxSizing: "border-box", padding: 12, borderRadius: 10, border: "1px solid #333", background: "#fff", color: "#000", fontSize: 16, marginTop: 8 };
+const yellowBtn: any = { background: "#f5b301", color: "#000", border: 0, borderRadius: 20, padding: "11px 16px", fontWeight: 800, fontSize: 14 };
+const greyBtn: any = { background: "#2a2a2a", color: "#fff", border: 0, borderRadius: 20, padding: "9px 14px", fontWeight: 700, fontSize: 13 };
+const errBox: any = { background: "#3a0d0d", color: "#ff9b9b", borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 700, marginTop: 10, wordBreak: "break-word" };
 
-  useEffect(()=>{
-    load();
-    const h=()=>load();
-    window.addEventListener("storage",h);
-    return ()=>window.removeEventListener("storage",h);
-  },[]);
+export default function AdminPage() {
+  const pwRef = useRef("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [ready, setReady] = useState(false);
+  const [authed, setAuthed] = useState(false);
+  const [pw, setPw] = useState("");
+  const [loginErr, setLoginErr] = useState("");
+  const [sum, setSum] = useState<any>(null);
+  const [sumErr, setSumErr] = useState("");
+  const [products, setProducts] = useState<any[]>([]);
+  const [prodErr, setProdErr] = useState("");
+  const [orders, setOrders] = useState<any[]>([]);
+  const [ordErr, setOrdErr] = useState("");
+  const [busyId, setBusyId] = useState("");
+  // product form
+  const [editId, setEditId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
+  const [stock, setStock] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formErr, setFormErr] = useState("");
+  const [formOk, setFormOk] = useState("");
 
-  const totalPi = orders.reduce((a:any,o:any)=>a+Number(o.total||0),0);
-
-  const setFlag=(id:string, field:string)=>{
-    const next=orders.map((o:any)=>{
-      if(o.id!==id) return o;
-      const updated={...o};
-      if(field==="delivered"){ updated.paid=true; updated.sent=true; updated.delivered=true; updated.tracking="Delivered"; }
-      else if(field==="sent"){ updated.sent=true; updated.tracking="Sent"; }
-      else if(field==="paid"){ updated.paid=true; updated.tracking= updated.delivered?"Delivered": updated.sent?"Sent":"Paid"; }
-      return updated;
+  const api = async (path: string, init: any = {}) => {
+    const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+    const r = await fetch(path, {
+      ...init,
+      cache: "no-store",
+      headers: { ...(isForm || !init.body ? {} : { "Content-Type": "application/json" }), "x-admin-password": pwRef.current },
     });
-    setOrders(next);
-    localStorage.setItem("sosa_orders",JSON.stringify(next));
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "Error " + r.status);
+    return j;
   };
 
-  if(!ok) return (
-    <div style={{padding:20,fontFamily:"sans-serif",background:"#fff",minHeight:"100vh"}}>
-      <a href="/" style={{display:"inline-block",padding:"8px 12px",borderRadius:8,background:"#eee",color:"#000",textDecoration:"none",fontWeight:"bold",marginBottom:12}}>← Back To Shop</a>
-      <h1 style={{margin:"8px 0"}}>SOSA Admin</h1>
-      <input
-        type="password"
-        placeholder="Admin Password"
-        value={pass}
-        onChange={(e)=>setPass(e.target.value)}
-        style={{width:"100%",padding:12,borderRadius:10,border:"1px solid orange",boxSizing:"border-box"}}
-      />
-      <button onClick={()=>{ if(pass==="sosa5463"){ setOk(true); load(); } else alert("Wrong password"); }} style={{width:"100%",padding:12,marginTop:10,borderRadius:10,background:"#000",color:"#fff",fontWeight:"bold",border:0}}>Enter Admin</button>
-      <p style={{fontSize:12,color:"#888",marginTop:8}}>Password is hidden as •••• for security.</p>
+  const loadSummary = async () => { try { setSum(await api("/api/admin/summary")); setSumErr(""); } catch (e: any) { setSumErr(e.message); } };
+  const loadProducts = async () => { try { setProducts((await api("/api/admin/products")).products); setProdErr(""); } catch (e: any) { setProdErr(e.message); } };
+  const loadOrders = async () => { try { setOrders((await api("/api/admin/orders")).orders); setOrdErr(""); } catch (e: any) { setOrdErr(e.message); } };
+  const loadAll = () => { loadSummary(); loadProducts(); loadOrders(); };
+
+  const enter = async (password: string) => {
+    try {
+      const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) { setLoginErr(j.error || "Could not log in"); return false; }
+      pwRef.current = password;
+      try { sessionStorage.setItem(PW_KEY, password); } catch {}
+      setLoginErr(""); setAuthed(true);
+      return true;
+    } catch { setLoginErr("Network error. Try again."); return false; }
+  };
+
+  useEffect(() => {
+    (async () => {
+      try { const saved = sessionStorage.getItem(PW_KEY); if (saved) await enter(saved); } catch {}
+      setReady(true);
+    })();
+  }, []);
+
+  // load once logged in, then refresh sales + orders every 30 seconds
+  useEffect(() => {
+    if (!authed) return;
+    loadAll();
+    const t = setInterval(() => { loadSummary(); loadOrders(); }, 30000);
+    return () => clearInterval(t);
+  }, [authed]);
+
+  const logout = () => { try { sessionStorage.removeItem(PW_KEY); } catch {} pwRef.current = ""; setAuthed(false); setPw(""); setSum(null); setProducts([]); setOrders([]); };
+
+  // ---------- products ----------
+  const resetForm = () => { setEditId(null); setName(""); setPrice(""); setCategory(""); setDescription(""); setStock(""); setImageUrl(""); setFormErr(""); };
+  const startEdit = (p: any) => {
+    setEditId(String(p.id)); setName(p.name || ""); setPrice(String(p.price ?? "")); setCategory(p.category || ""); setDescription(p.description || "");
+    setStock(String(p.stock ?? "")); setImageUrl(p.image_url || ""); setFormErr(""); setFormOk("");
+    window.scrollTo({ top: document.getElementById("product-form")?.offsetTop || 0, behavior: "smooth" });
+  };
+  const onPickPhoto = async (e: any) => {
+    const file: File | undefined = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setFormErr(""); setFormOk(""); setUploading(true);
+    try {
+      const blob = await shrinkPhoto(file);
+      const fd = new FormData();
+      fd.append("photo", new File([blob], "photo.jpg", { type: "image/jpeg" }));
+      const j = await api("/api/admin/upload", { method: "POST", body: fd });
+      setImageUrl(j.url); // auto-filled: no manual link
+    } catch (er: any) { setFormErr("Photo not uploaded: " + er.message); }
+    setUploading(false);
+  };
+  const saveProduct = async () => {
+    setFormErr(""); setFormOk("");
+    if (uploading) { setFormErr("Wait for the photo to finish uploading."); return; }
+    if (!name.trim()) { setFormErr("Name is required."); return; }
+    if (price.trim() === "" || !Number.isFinite(Number(price)) || Number(price) < 0) { setFormErr("Price must be a number (Pi)."); return; }
+    if (stock.trim() === "" || !Number.isFinite(Number(stock)) || Number(stock) < 0) { setFormErr("Stock must be 0 or more."); return; }
+    setSaving(true);
+    try {
+      const body: any = { name: name.trim(), price: Number(price), category: category.trim(), description: description.trim(), stock: Math.floor(Number(stock)), image_url: imageUrl };
+      if (editId) await api("/api/admin/products", { method: "PATCH", body: JSON.stringify({ id: editId, ...body }) });
+      else await api("/api/admin/products", { method: "POST", body: JSON.stringify(body) });
+      setFormOk(editId ? "Changes saved." : "Product added.");
+      resetForm();
+      await loadProducts();
+    } catch (er: any) { setFormErr(er.message); }
+    setSaving(false);
+  };
+  const toggleVisible = async (p: any) => {
+    setBusyId("p" + p.id);
+    try { await api("/api/admin/products", { method: "PATCH", body: JSON.stringify({ id: String(p.id), is_visible: !p.is_visible }) }); await loadProducts(); }
+    catch (er: any) { setProdErr(er.message); }
+    setBusyId("");
+  };
+  const deleteProduct = async (p: any) => {
+    if (!window.confirm('Delete "' + p.name + '"? This cannot be undone.')) return;
+    setBusyId("p" + p.id);
+    try { await api("/api/admin/products?id=" + encodeURIComponent(String(p.id)), { method: "DELETE" }); if (editId === String(p.id)) resetForm(); await loadProducts(); }
+    catch (er: any) { setProdErr(er.message); }
+    setBusyId("");
+  };
+
+  // ---------- orders ----------
+  const advance = async (o: any) => {
+    const next = o.status === "NEW" ? "SENT" : o.status === "SENT" ? "DELIVERED" : "";
+    if (!next) return;
+    if (next === "DELIVERED" && !window.confirm("Mark this order DELIVERED? It will be locked and cannot be changed back.")) return;
+    setBusyId("o" + o.id); setOrdErr("");
+    try { await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id: String(o.id), status: next }) }); await loadOrders(); await loadSummary(); }
+    catch (er: any) { setOrdErr(er.message); await loadOrders(); }
+    setBusyId("");
+  };
+
+  const page: any = { background: "#000", color: "#fff", minHeight: "100vh", fontFamily: "Arial, sans-serif", padding: 12, maxWidth: 720, margin: "0 auto", boxSizing: "border-box" };
+
+  if (!ready) return <div style={{ background: "#000", minHeight: "100vh" }} />;
+
+  if (!authed) {
+    return (
+      <div style={{ ...page, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ width: "100%", maxWidth: 340, textAlign: "center" }}>
+          <h1 style={{ fontSize: 22, margin: "0 0 4px", fontWeight: 900 }}>SOSA Admin</h1>
+          <p style={{ fontSize: 13, color: "#aaa", margin: "0 0 14px" }}>Enter the admin password</p>
+          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") enter(pw); }} placeholder="Password" autoComplete="current-password" style={input} />
+          {loginErr && <div style={errBox}>{loginErr}</div>}
+          <button onClick={() => enter(pw)} style={{ ...yellowBtn, width: "100%", marginTop: 12, padding: "13px 0" }}>Open Admin</button>
+        </div>
+      </div>
+    );
+  }
+
+  const box = (title: string, d: any) => (
+    <div style={{ flex: 1, minWidth: 0, background: "#111", border: "1px solid #2a2a2a", borderRadius: 12, padding: "10px 8px", textAlign: "center" }}>
+      <div style={{ fontSize: 11, color: "#aaa", fontWeight: 700 }}>{title}</div>
+      <div style={{ fontSize: 15, fontWeight: 900, color: "#f5b301", marginTop: 4 }}>{d ? d.orders + " orders" : "..."}</div>
+      <div style={{ fontSize: 13, fontWeight: 800 }}>{d ? pi(d.pi) + " Pi" : ""}</div>
     </div>
   );
 
   return (
-    <div style={{padding:16,fontFamily:"sans-serif",background:"#f5f5f5",minHeight:"100vh",boxSizing:"border-box"}}>
-      <a href="/" style={{display:"inline-block",padding:"8px 12px",borderRadius:8,background:"#fff",color:"#000",textDecoration:"none",fontWeight:"bold",marginBottom:12}}>← Back to Shop</a>
-      <h1 style={{margin:"0 0 12px 0"}}>SOSA Admin - History</h1>
-
-      {/* FIX: Stacked, not squeezed side-by-side - no overlap on phone */}
-      <div style={{background:"#000",color:"#fff",padding:14,borderRadius:12,marginBottom:8}}>
-        <div style={{fontSize:12,color:"#aaa"}}>Total Records</div>
-        <div style={{fontSize:22,fontWeight:"bold"}}>{orders.length} Orders</div>
-      </div>
-      <div style={{background:"orange",padding:14,borderRadius:12,marginBottom:8}}>
-        <div style={{fontSize:12}}>Total Pi Collected</div>
-        <div style={{fontSize:22,fontWeight:"bold"}}>{totalPi.toFixed(4)} Pi</div>
-      </div>
-      <div style={{background:"#fff",padding:14,borderRadius:12,marginBottom:16,border:"1px solid #ddd"}}>
-        <div style={{fontSize:12,color:"#888"}}>Products in Admin List</div>
-        <div style={{fontSize:22,fontWeight:"bold"}}>0</div>
+    <div style={page}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <h1 style={{ fontSize: 20, margin: 0, fontWeight: 900 }}>SOSA Admin</h1>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button onClick={loadAll} style={greyBtn}>Refresh</button>
+          <button onClick={logout} style={greyBtn}>Logout</button>
+        </div>
       </div>
 
-      <h3 style={{margin:"16px 0 8px 0"}}>--- ORDER HISTORY ---</h3>
-      {orders.length===0 && <p>No orders yet.</p>}
+      {/* A) DAILY SALES */}
+      <h2 style={{ fontSize: 16, margin: "16px 0 0", color: "#f5b301" }}>Sales</h2>
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+        {box("Today", sum && sum.today)}
+        {box("Yesterday", sum && sum.yesterday)}
+        {box("Total", sum && sum.total)}
+      </div>
+      {sumErr && <div style={errBox}>Sales: {sumErr}</div>}
 
-      {orders.map((o:any,i:number)=>{
-        const isPaid = !!o.paid;
-        const isSent = !!o.sent;
-        const isDelivered = !!o.delivered;
-        const isPending = !isPaid;
-        const statusText = isDelivered ? "Delivered" : isSent ? "Sent" : isPaid ? "Paid" : "Pending - Pay at Pickup";
+      {/* B) PRODUCTS */}
+      <h2 id="product-form" style={{ fontSize: 16, margin: "22px 0 0", color: "#f5b301" }}>{editId ? "Edit product" : "Add product"}</h2>
+      <div style={card}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" style={{ ...input, marginTop: 0 }} />
+        <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price (Pi) e.g. 0.05" inputMode="decimal" style={input} />
+        <input value={category} onChange={(e) => setCategory(e.target.value)} list="sosa-cats" placeholder="Category (Heel, Flat, Palm Slide, Bag)" style={input} />
+        <datalist id="sosa-cats"><option value="Heel" /><option value="Flat" /><option value="Palm Slide" /><option value="Bag" /></datalist>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" rows={3} style={{ ...input, resize: "vertical" }} />
+        <input value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Stock (how many)" inputMode="numeric" style={input} />
+        <input ref={fileRef} type="file" accept="image/*" onChange={onPickPhoto} style={{ display: "none" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+          <button onClick={() => fileRef.current && fileRef.current.click()} disabled={uploading} style={{ ...yellowBtn, opacity: uploading ? 0.6 : 1 }}>{uploading ? "Uploading photo..." : "Choose Photo / Upload"}</button>
+          {imageUrl ? <img src={imageUrl} alt="Product" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, border: "1px solid #333" }} /> : <span style={{ fontSize: 12, color: "#888" }}>No photo yet</span>}
+        </div>
+        {imageUrl && <button onClick={() => setImageUrl("")} style={{ ...greyBtn, marginTop: 8 }}>Remove photo</button>}
+        {formErr && <div style={errBox}>{formErr}</div>}
+        {formOk && <div style={{ background: "#0f2a14", color: "#8fe3a0", borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 700, marginTop: 10 }}>{formOk}</div>}
+        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          <button onClick={saveProduct} disabled={saving || uploading} style={{ ...yellowBtn, flex: 1, opacity: saving || uploading ? 0.6 : 1 }}>{saving ? "Saving..." : editId ? "Save changes" : "Add product"}</button>
+          {editId && <button onClick={() => { resetForm(); setFormOk(""); }} style={greyBtn}>Cancel</button>}
+        </div>
+      </div>
+
+      <h2 style={{ fontSize: 16, margin: "22px 0 0", color: "#f5b301" }}>Products ({products.length})</h2>
+      {prodErr && <div style={errBox}>Products: {prodErr}</div>}
+      {products.length === 0 && !prodErr && <p style={{ fontSize: 13, color: "#888" }}>No products in Supabase yet.</p>}
+      {products.map((p) => (
+        <div key={p.id} style={{ ...card, opacity: p.is_visible ? 1 : 0.6 }}>
+          <div style={{ display: "flex", gap: 10 }}>
+            {p.image_url ? <img src={p.image_url} alt={p.name} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, flexShrink: 0 }} /> : <div style={{ width: 64, height: 64, borderRadius: 8, background: "#222", color: "#777", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>No photo</div>}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 800, wordBreak: "break-word" }}>{p.name}</div>
+              <div style={{ fontSize: 13, color: "#f5b301", fontWeight: 700 }}>{pi(p.price)} Pi {p.category ? "• " + p.category : ""}</div>
+              <div style={{ fontSize: 12, color: "#aaa" }}>Stock: {p.stock} • {p.is_visible ? "Visible in shop" : "HIDDEN from shop"}</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+            <button onClick={() => startEdit(p)} style={greyBtn}>Edit</button>
+            <button onClick={() => toggleVisible(p)} disabled={busyId === "p" + p.id} style={greyBtn}>{p.is_visible ? "Hide" : "Show"}</button>
+            <button onClick={() => deleteProduct(p)} disabled={busyId === "p" + p.id} style={{ ...greyBtn, background: "#5a1414" }}>Delete</button>
+          </div>
+        </div>
+      ))}
+
+      {/* C) ORDERS */}
+      <h2 style={{ fontSize: 16, margin: "22px 0 0", color: "#f5b301" }}>Orders ({orders.length})</h2>
+      {ordErr && <div style={errBox}>Orders: {ordErr}</div>}
+      {orders.length === 0 && !ordErr && <p style={{ fontSize: 13, color: "#888" }}>No orders in Supabase yet.</p>}
+      {orders.map((o) => {
+        const items: any[] = Array.isArray(o.items) ? o.items : [];
+        const st = String(o.status || "NEW").toUpperCase();
+        const btn: any = st === "DELIVERED"
+          ? { background: "#00843d", color: "#fff" }
+          : st === "SENT" ? { background: "#f5b301", color: "#000" } : { background: "#fff", color: "#000" };
         return (
-          <div key={i} style={{background:"#fff",padding:14,borderRadius:12,marginBottom:14,border:"1px solid #ddd",display:"block"}}>
-            <div style={{fontWeight:"bold",fontSize:14,marginBottom:6,wordBreak:"break-all"}}>{o.id}</div>
-            <div style={{fontSize:13,lineHeight:1.6,wordBreak:"break-word"}}>
-              <div>Date: {o.date}</div>
-              <div>Buyer: @{o.buyer}</div>
-              <div>Name: {o.name}</div>
-              <div>Phone: {fmtPhone(o.phone)} <a href={`tel:${phoneForLink(o.phone)}`}>Call</a> • <a href={`https://wa.me/${phoneForLink(o.phone).replace('+','')}`}>WhatsApp</a></div>
-              <div>Method: {o.method}</div>
-              <div>Address: {o.address}</div>
-              <div>Items: {o.items}</div>
-              <div><b>Total: {o.total} Pi</b> | ⭐ Points: {o.points}</div>
-              <div>TX: {o.txid}</div>
-              <div>Status: <b style={{color: isDelivered?"#16a34a":isPaid?"#16a34a":"orange"}}>{statusText}</b></div>
+          <div key={o.id} style={card}>
+            <div style={{ fontSize: 12, color: "#aaa" }}>{lagosTime(o.created_at)}</div>
+            <div style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>{o.buyer_name}</div>
+            <div style={{ fontSize: 13 }}>Phone: <a href={"tel:" + o.buyer_phone} style={{ color: "#f5b301" }}>{o.buyer_phone}</a></div>
+            <div style={{ fontSize: 13, wordBreak: "break-word" }}>Address: {o.buyer_address}</div>
+            <div style={{ fontSize: 13, marginTop: 6 }}>
+              {items.map((it, j) => <div key={j}>• {it.name} - {it.color} / {it.size} x {it.qty} - {it.price}</div>)}
             </div>
-
-            {/* Status pills - own line, no overlap */}
-            <div style={{display:"flex",gap:6,marginTop:10}}>
-              <span style={{flex:1,textAlign:"center",padding:"8px 2px",borderRadius:20,fontSize:12,fontWeight:"bold",background: isPaid?"#16a34a":"#333",color:"#fff"}}>{isPaid?"✅ ":"⚪ "}Paid</span>
-              <span style={{flex:1,textAlign:"center",padding:"8px 2px",borderRadius:20,fontSize:12,fontWeight:"bold",background: isSent?"#16a34a":"#333",color:"#fff"}}>{isSent?"✅ ":"⚪ "}Sent</span>
-              <span style={{flex:1,textAlign:"center",padding:"8px 2px",borderRadius:20,fontSize:12,fontWeight:"bold",background: isDelivered?"#16a34a":"#333",color:"#fff"}}>{isDelivered?"✅ ":"⚪ "}Delivered</span>
-            </div>
-
-            {/* Buttons - own lines, stacked, no overlap */}
-            <div style={{marginTop:10,display:"flex",flexDirection:"column",gap:6}}>
-              {isPending && <button onClick={()=>setFlag(o.id,"paid")} style={{width:"100%",padding:11,borderRadius:20,background:"#16a34a",color:"#fff",border:0,fontWeight:"bold"}}>✅ Mark Paid (they paid at shop)</button>}
-              <button onClick={()=>setFlag(o.id,"sent")} disabled={isSent} style={{width:"100%",padding:11,borderRadius:20,background: isSent?"#16a34a":"#eab308",color:isSent?"#fff":"#000",border:0,fontWeight:"bold"}}>📦 Mark Sent</button>
-              <button onClick={()=>setFlag(o.id,"delivered")} disabled={isDelivered} style={{width:"100%",padding:11,borderRadius:20,background: isDelivered?"#16a34a":"#000",color:"#fff",border:0,fontWeight:"bold"}}>🏠 Mark Delivered</button>
-            </div>
+            <div style={{ fontSize: 14, fontWeight: 800, marginTop: 6 }}>Total: {pi(o.total_pi)} Pi</div>
+            <div style={{ fontSize: 11, color: "#777", marginTop: 2, wordBreak: "break-all" }}>{o.order_code} {o.buyer_username ? "• @" + o.buyer_username : ""}</div>
+            <button onClick={() => advance(o)} disabled={st === "DELIVERED" || busyId === "o" + o.id} style={{ ...btn, border: 0, borderRadius: 20, padding: "12px 14px", fontWeight: 800, fontSize: 14, width: "100%", marginTop: 10, opacity: busyId === "o" + o.id ? 0.6 : 1 }}>
+              {st === "DELIVERED" ? "DELIVERED ✓ (locked)" : st === "SENT" ? "SENT - tap to mark DELIVERED" : "NEW - tap to mark SENT"}
+            </button>
           </div>
         );
       })}
-
-      <h3 style={{margin:"20px 0 8px 0"}}>--- ADD PRODUCT ---</h3>
-      <div style={{background:"#fff",padding:14,borderRadius:12,border:"1px solid #ddd"}}>
-        <input placeholder="Product name" value={name} onChange={(e)=>setName(e.target.value)} style={{width:"100%",padding:12,marginBottom:8,borderRadius:10,border:"1px solid #ddd",boxSizing:"border-box"}} />
-        <input placeholder="Price in Pi" value={price} onChange={(e)=>setPrice(e.target.value)} style={{width:"100%",padding:12,marginBottom:8,borderRadius:10,border:"1px solid #ddd",boxSizing:"border-box"}} />
-        <input placeholder="Description" value={desc} onChange={(e)=>setDesc(e.target.value)} style={{width:"100%",padding:12,marginBottom:8,borderRadius:10,border:"1px solid #ddd",boxSizing:"border-box"}} />
-        <button onClick={()=>alert("Product added (demo)")} style={{width:"100%",padding:12,borderRadius:10,background:"#000",color:"#fff",border:0}}>Add Product</button>
-        <button onClick={()=>{ if(confirm("Clear all history?")){ localStorage.removeItem("sosa_orders"); setOrders([]); } }} style={{width:"100%",padding:12,marginTop:8,borderRadius:10,background:"red",color:"#fff",border:0}}>Clear History</button>
-      </div>
+      <div style={{ height: 30 }} />
     </div>
   );
 }
