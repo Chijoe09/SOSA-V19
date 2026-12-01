@@ -626,28 +626,110 @@ useEffect(() => {
     prevCartCount.current = cartCount;
   }, [cartCount]);
 
-  const saveOrder = (status: string, txid?: string, code?: string) => {
-  if (!user) return;
-  const newOrder = { id: Date.now(), code: code || orderCode, items: [...cart], total: grandTotal, subtotal: subtotal.toFixed(4), deliveryFee, deliveryType, fullName, phone, address, date: new Date().toLocaleString(), txid: txid || "", status, piUser: user };
-  const nextOrders = [newOrder, ...orders];
-  setOrders(nextOrders);
-  try {
-    localStorage.setItem(ordersKey(user), JSON.stringify(nextOrders));
-    const pts = nextOrders.filter((o) => o.status && o.status.includes("PAID")).reduce((sum, o) => sum + parseFloat(o.total || "0"), 0) * 10;
-    localStorage.setItem(pointsKey(user), pts.toFixed(1));
-    if (status.includes("PAID")) {
-      const refBy = normRef(localStorage.getItem("sosa_referred_by") || "");
-      fetch("/api/leaderboard", {
+ // ===== Orders -> Supabase (PAID only) + stock =====
+  const [orderProblem, setOrderProblem] = useState(""); // red box in the cart
+  const [unsavedPaid, setUnsavedPaid] = useState<any>(null); // a PAID order that is not saved on the server yet
+  const unsavedKey = (u: string) => "sosa_unsaved_paid_@" + u;
+  const itemsForServer = (list: any[]) => list.map((c: any) => ({ product_id: String(c.id), name: c.name, size: c.size, color: c.color, qty: c.qty, price: c.price }));
+
+  // 1) BEFORE the Pi wallet opens: is everything in stock? ("" = yes)
+  const checkStockBeforePay = async (): Promise<string> => {
+    try {
+      const r = await fetch("/api/orders/check-stock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: itemsForServer(cart) }) });
+      const j: any = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) return "";
+      return (j.error || "Could not check stock") + (j.detail ? ": " + j.detail : "");
+    } catch { return "Could not check stock. Check your connection and try again."; }
+  };
+
+  // 2) AFTER the payment is PAID: save the order (and deduct stock) on the server
+  const sendOrderToServer = async (o: any, paymentId: string): Promise<{ ok: boolean; fatal?: boolean; error?: string }> => {
+    try {
+      const r = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ buyer: user, buyerPts: pts, referrer: refBy, orderId: String(newOrder.id), orderTotal: parseFloat(grandTotal) }),
-      }).then(() => loadSharedBoard()).catch(() => {});
+        body: JSON.stringify({
+          order_code: o.code, payment_id: paymentId, total_pi: Number(o.total), tx_id: o.txid || "",
+          buyer_name: o.fullName, buyer_phone: o.phone, buyer_username: o.piUser, delivery_type: o.deliveryType,
+          buyer_address: o.deliveryType === "delivery" ? o.address : "SELF PICKUP - No. 1, ODICHE STREET, COKER Aguda, ORILE, LAGOS",
+          items: itemsForServer(o.items),
+        }),
+      });
+      const j: any = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) return { ok: true };
+      return { ok: false, fatal: r.status === 409, error: (j.error || "Server error " + r.status) + (j.detail ? ": " + j.detail : "") };
+    } catch { return { ok: false, error: "No connection" }; }
+  };
+
+  // the local save (My Orders, points, leaderboard) - runs only AFTER the server accepted a PAID order
+  const finishSaveOrder = (newOrder: any, status: string) => {
+    const nextOrders = [newOrder, ...orders];
+    setOrders(nextOrders);
+    try {
+      localStorage.setItem(ordersKey(user || ""), JSON.stringify(nextOrders));
+      const pts = nextOrders.filter((o) => o.status && o.status.includes("PAID")).reduce((sum, o) => sum + parseFloat(o.total || "0"), 0) * 10;
+      localStorage.setItem(pointsKey(user || ""), pts.toFixed(1));
+      if (status.includes("PAID")) {
+        const refBy = normRef(localStorage.getItem("sosa_referred_by") || "");
+        fetch("/api/leaderboard", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ buyer: user, buyerPts: pts, referrer: refBy, orderId: String(newOrder.id), orderTotal: parseFloat(newOrder.total) }),
+        }).then(() => loadSharedBoard()).catch(() => {});
+      }
+    } catch {}
+    setCart([]);
+    setOrderProblem("");
+    setPanel("orders");
+    setPayStatus("");
+  };
+
+  // A PAID order goes to the server FIRST. If that fails we show the error and do NOT say "order placed".
+  const saveOrder = async (status: string, txid?: string, code?: string, paymentId?: string) => {
+    if (!user) return;
+    const newOrder = { id: Date.now(), code: code || orderCode, items: [...cart], total: grandTotal, subtotal: subtotal.toFixed(4), deliveryFee, deliveryType, fullName, phone, address, date: new Date().toLocaleString(), txid: txid || "", status, piUser: user };
+    if (status.includes("PAID")) {
+      const sent = await sendOrderToServer(newOrder, paymentId || "");
+      if (!sent.ok) {
+        if (sent.fatal) {
+          setOrderProblem("❌ " + sent.error + ". Your Pi payment (" + (paymentId || "") + ") went through but the order was NOT created. Screenshot this and contact SOSA on WhatsApp for a refund. Do NOT pay again.");
+        } else {
+          const snap = { order: newOrder, paymentId: paymentId || "", status };
+          setUnsavedPaid(snap);
+          try { localStorage.setItem(unsavedKey(user), JSON.stringify(snap)); } catch {}
+          setOrderProblem("❌ Payment received but your order could not be saved (" + sent.error + "). Tap Retry saving order. Do NOT pay again.");
+        }
+        return;
+      }
     }
-  } catch {}
-  setCart([]);
-  setPanel("orders");
-  setPayStatus("");
-};
+    finishSaveOrder(newOrder, status);
+  };
+
+  const retrySaveOrder = async () => {
+    const snap = unsavedPaid;
+    if (!snap) { setOrderProblem(""); return; }
+    const sent = await sendOrderToServer(snap.order, snap.paymentId);
+    if (sent.ok) {
+      try { localStorage.removeItem(unsavedKey(user || "")); } catch {}
+      setUnsavedPaid(null);
+      finishSaveOrder(snap.order, snap.status);
+    } else if (sent.fatal) {
+      try { localStorage.removeItem(unsavedKey(user || "")); } catch {}
+      setUnsavedPaid(null);
+      setOrderProblem("❌ " + sent.error + ". Your Pi payment (" + snap.paymentId + ") went through but the order was NOT created. Screenshot this and contact SOSA on WhatsApp for a refund.");
+    } else {
+      setOrderProblem("❌ Still could not save (" + sent.error + "). Check your connection and tap Retry again. Do NOT pay again.");
+    }
+  };
+
+  // on login: if a paid order was not saved last time, offer the retry again (and clear it on logout)
+  useEffect(() => {
+    if (!user) { setUnsavedPaid(null); setOrderProblem(""); return; }
+    try {
+      const raw = localStorage.getItem(unsavedKey(user));
+      if (raw) { setUnsavedPaid(JSON.parse(raw)); setOrderProblem("❌ A payment was received but its order is not saved yet. Tap Retry saving order. Do NOT pay again."); }
+    } catch {}
+  }, [user]);
 
   // Waits (max ~10s) until the Pi SDK is loaded AND initialised, so the payment is created only once, when ready
   const waitForPi = async () => {
