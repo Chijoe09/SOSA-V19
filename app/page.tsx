@@ -766,6 +766,8 @@ useEffect(() => {
         return;
       }
       if (stuckRef.current) { setPayStatus("⚠️ A stuck payment was found. Tap Complete or Cancel in the box first, then tap Pay again."); endPaying(); return; }
+      const stockMsg = await checkStockBeforePay();
+if (stockMsg) { setPayStatus("⚠ " + stockMsg + ". Remove it from your cart, then try again."); endPaying(); return; }
       await warmPiServer();
       // Handle any unfinished payment from last expired try
       try { await Pi.getIncompletePayments?.((p: any) => {}); } catch {}
