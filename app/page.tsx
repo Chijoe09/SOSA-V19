@@ -278,7 +278,6 @@ const myPoints = orders
   const [dark, setDark] = useState(true);
   const [panel, setPanel] = useState<string | null>(null);
   const [payStatus, setPayStatus] = useState<string>("");
-  const [orderProblem, setOrderProblem] = useState<string>("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
