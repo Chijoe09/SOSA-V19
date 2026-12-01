@@ -1129,6 +1129,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
             <button onClick={() => { setPanel(null); setPayStatus(""); }} style={{ background: "#fff", color: "#000", border: 0, borderRadius: 20, padding: "6px 12px", fontSize: 12, fontWeight: 700 }}>← Back to Shop</button>
             <h2 style={{ margin: "14px 0", fontSize: 26 }}>Your Cart</h2>
             {payStatus && <div style={{ background: "#fff3cd", color: "#000", borderRadius: 8, padding: 10, fontSize: 12, fontWeight: 700, marginBottom: 10 }}>{payStatus}</div>}
+            {orderProblem && (<div style={{ color: "#fff", background: "#7f1d1d", borderRadius: 8, padding: 10, fontSize: 12, fontWeight: 700, marginBottom: 10, textAlign: "left" }}>{orderProblem}</div>)}
             {cart.length === 0 && <p style={{ fontSize: 13, color: "#ccc" }}>Your cart is empty. Tap Add to Cart on any product.</p>}
             {cart.map((item) => (
               <div key={item.key} style={{ marginBottom: 12 }}>
