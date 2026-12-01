@@ -744,6 +744,7 @@ useEffect(() => {
   // TEST PI - NOW WITH REAL APPROVAL VIA BACKEND
   const checkout = async () => {
     if (payingRef.current) return; // a payment is already being prepared - ignore extra taps
+    if (orderProblem) { setPayStatus("⚠ Fix the red message first (Retry saving order / OK), then pay."); return; }
     if (cart.length === 0) return;
     if (!fullName.trim() || !phone.trim()) { setPayStatus("❌ Please enter Full Name and Phone Number / WhatsApp first."); return; }
     if (deliveryType === "delivery" && !address.trim()) { setPayStatus("❌ Please enter Delivery Address."); return; }
