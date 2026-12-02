@@ -732,10 +732,12 @@ useEffect(() => {
     doSend(pid0);
   }
 };
-      if (raw) { setUnsavedPaid(JSON.parse(raw)); setOrderProblem("❌ A payment was received but its order is not saved yet. Tap Retry saving order. Do NOT pay again."); }
-    } catch {}
-  }, [user]);
-
+useEffect(() => {
+  try {
+    const raw = localStorage.getItem(unsavedKey);
+    if (raw) { setUnsavedPaid(JSON.parse(raw)); setOrderProblem("⚠ A payment was received but the order was not saved. Tap to retry."); }
+  } catch {}
+}, [user]);
   // Waits (max ~10s) until the Pi SDK is loaded AND initialised, so the payment is created only once, when ready
   const waitForPi = async () => {
     for (let i = 0; i < 40; i++) {
