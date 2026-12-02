@@ -706,17 +706,17 @@ useEffect(() => {
   };
 
   const retrySaveOrder = () => {
-  const snap = JSON.parse(localStorage.getItem(unsavedKey) || "null");
+  const snap = JSON.parse(localStorage.getItem(unsavedKey as any) || "null");
   if (!snap) return;
   const doSend = (pid: string) => {
     if (pid) {
       snap.paymentId = pid;
-      localStorage.setItem(unsavedKey, JSON.stringify(snap));
+      localStorage.setItem(unsavedKey as any, JSON.stringify(snap));
       setUnsavedPaid(snap);
     }
     sendOrderToServer(snap.order, pid).then((sent) => {
       if (sent) {
-        localStorage.removeItem(unsavedKey);
+        localStorage.removeItem(unsavedKey as any);
         setUnsavedPaid(null);
         fetchOrders();
       }
@@ -734,7 +734,7 @@ useEffect(() => {
 };
 useEffect(() => {
   try {
-    const raw = localStorage.getItem(unsavedKey);
+    const raw = localStorage.getItem(unsavedKey as any);
     if (raw) { setUnsavedPaid(JSON.parse(raw)); setOrderProblem("⚠ A payment was received but the order was not saved. Tap to retry."); }
   } catch {}
 }, [user]);
