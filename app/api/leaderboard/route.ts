@@ -1,176 +1,119 @@
 import { NextResponse } from "next/server";
+import { fail, num, sbRest, str } from "../_lib/sb";
 
 export const dynamic = "force-dynamic";
 
-/*
-  SOSA points - REAL Upstash Redis ONLY (the Vercel KV store connected to this project).
-  There is NO in-memory fallback. If KV_REST_API_URL / KV_REST_API_TOKEN are missing, every request throws
-  and returns an error, so points can never silently live somewhere that resets.
+// PUBLIC - called by the shop AFTER a Pi payment is confirmed (PAID only; never on cart / cancel / expired).
+// 1) asks Pi: is this a real, completed payment for this exact order code and amount?
+// 2) calls the database function place_order, which in ONE all-or-nothing step:
+//      checks stock -> deducts stock -> records the stock movements -> saves the order with status NEW.
+//    Not enough stock => nothing is saved and the answer is "Out of stock".
+// 3) adds purchase points to Upstash Redis leaderboard EXACTLY like leaderboard/route.ts does:
+//    KV_REST_API_URL / KV_REST_API_TOKEN, HGET -> HSET cumulative, LPUSH ledger
+//    1 Pi = 10 pts. Only on NEW order, never on duplicate.
 
-  Keys (same names already in your Redis):
-    sosa:lb:board            hash  user -> ORDER points (highest ever reported; never goes down)
-    sosa:lb:bonus            hash  user -> referral / bonus points (only ever added to)
-    sosa:lb:seen:ref-<buyer> key   claimed once per REFERRED user => the 5-pt referral reward is paid once
-    sosa:lb:ledger           list  points history / audit log
-  total(user) = board + bonus   (the header AND the Leadership Board both read this same total)
-
-  Referral rule: referrer gets 5 pts, ONCE per referred user, when that user completes their FIRST PAID order.
-*/
-
-const REFERRAL_POINTS = 5;
-
-// "chijoe09i" is a typo of "chijoe09": always merged into chijoe09
-const ALIASES: Record<string, string> = { chijoe09i: "chijoe09" };
-
-// ONE-TIME BACKFILL: @davinsky already bought through @chijoe09's link and @chijoe09 got 0 -> +5, once.
-const BACKFILL = { referrer: "chijoe09", buyer: "davinsky" };
-
-const normUser = (v: any) => {
-  let k = String(v ?? "").replace("@", "").toLowerCase().trim();
-  if (ALIASES[k]) k = ALIASES[k];
-  return k.slice(0, 40);
-};
-const num = (v: any, max: number) => {
-  const n = Number(v);
-  return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0;
-};
-const round = (n: number) => Math.round(n * 100) / 100;
-
-// ---------- Upstash Redis REST (the only storage) ----------
 async function redis(cmd: (string | number)[]): Promise<any> {
   const url = process.env.KV_REST_API_URL;
   const token = process.env.KV_REST_API_TOKEN;
-  if (!url || !token) {
-    throw new Error("KV_REST_API_URL / KV_REST_API_TOKEN missing - Upstash Redis is not connected to this deployment");
-  }
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify(cmd),
-    cache: "no-store",
-  });
-  const j: any = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error("Redis error: " + (j.error || r.status));
-  return j.result;
-}
-
-type Hash = "board" | "bonus";
-async function readAll(h: Hash): Promise<Map<string, number>> {
-  const flat: any[] = (await redis(["HGETALL", "sosa:lb:" + h])) || [];
-  const m = new Map<string, number>();
-  for (let i = 0; i + 1 < flat.length; i += 2) m.set(String(flat[i]), Number(flat[i + 1]) || 0);
-  return m;
-}
-const getVal = async (h: Hash, user: string): Promise<number> => Number(await redis(["HGET", "sosa:lb:" + h, user])) || 0;
-const setVal = (h: Hash, user: string, v: number) => redis(["HSET", "sosa:lb:" + h, user, String(v)]);
-const addVal = (h: Hash, user: string, d: number) => redis(["HINCRBYFLOAT", "sosa:lb:" + h, user, String(d)]);
-// true only the FIRST time this key is claimed (once-only gate)
-const claim = async (key: string): Promise<boolean> => (await redis(["SET", "sosa:lb:" + key, "1", "NX"])) === "OK";
-const exists = async (key: string): Promise<boolean> => Number(await redis(["EXISTS", "sosa:lb:" + key])) === 1;
-
-async function pushLedger(e: { user: string; reason: string; points_added: number; order_id: string; referred_user: string }) {
-  await redis(["LPUSH", "sosa:lb:ledger", JSON.stringify({ ...e, points_added: round(e.points_added), date: new Date().toISOString() })]);
-  await redis(["LTRIM", "sosa:lb:ledger", 0, 4999]);
-}
-async function readLedger(user: string): Promise<any[]> {
-  const all: string[] = (await redis(["LRANGE", "sosa:lb:ledger", 0, 4999])) || [];
-  return all.map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter((e: any) => e && e.user === user);
-}
-// every bonus point goes through here, so every point has an audit-log row
-async function award(user: string, reason: string, points: number, orderId: string, referredUser: string) {
-  await addVal("bonus", user, points);
-  await pushLedger({ user, reason, points_added: points, order_id: orderId, referred_user: referredUser });
-}
-
-// +5 for @chijoe09 because @davinsky already bought. Own once-only key, so it can never pay twice.
-async function ensureBackfill() {
-  if (await claim("seen:ref-backfill-" + BACKFILL.buyer + "-" + BACKFILL.referrer)) {
-    await award(BACKFILL.referrer, "referral_reward_backfill", REFERRAL_POINTS, "backfill-" + BACKFILL.buyer + "-first-order", BACKFILL.buyer);
-    // also close the live gate for this buyer so his later orders can't pay the referrer again
-    await claim("seen:ref-" + BACKFILL.buyer);
-  }
-}
-
-async function buildBoard() {
-  const [board, bonus] = await Promise.all([readAll("board"), readAll("bonus")]);
-  const users = new Set<string>([...Array.from(board.keys()), ...Array.from(bonus.keys())]);
-  const rows: { name: string; pts: number }[] = [];
-  users.forEach((u) => {
-    const k = normUser(u);
-    if (!k) return;
-    const pts = (board.get(u) || 0) + (bonus.get(u) || 0);
-    const ex = rows.find((r) => r.name === "@" + k);
-    if (ex) ex.pts = round(ex.pts + pts); // an old alias row still in Redis is merged, never shown twice
-    else rows.push({ name: "@" + k, pts: round(pts) });
-  });
-  rows.sort((a, b) => b.pts - a.pts);
-  return rows;
-}
-
-// GET               -> the whole board (same numbers the header uses)
-// GET ?history=user -> points history / audit log for one user
-// GET ?debug=user   -> raw Redis values for one user (read-only check)
-export async function GET(req: Request) {
+  if (!url || !token) return null;
   try {
-    await ensureBackfill();
-    const sp = new URL(req.url).searchParams;
-    const history = sp.get("history");
-    if (history) return NextResponse.json({ ok: true, user: normUser(history), history: await readLedger(normUser(history)), storage: "upstash-redis" });
-    const dbg = sp.get("debug");
-    if (dbg) {
-      const u = normUser(dbg);
-      const [b, bo] = await Promise.all([getVal("board", u), getVal("bonus", u)]);
-      return NextResponse.json({
-        ok: true, user: u, storage: "upstash-redis",
-        "sosa:lb:board": b, "sosa:lb:bonus": bo, total: round(b + bo),
-        backfill_done: await exists("seen:ref-backfill-" + BACKFILL.buyer + "-" + BACKFILL.referrer),
-      });
-    }
-    return NextResponse.json({ ok: true, board: await buildBoard(), storage: "upstash-redis" });
-  } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || "Server error", board: [] }, { status: 500 });
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(cmd),
+      cache: "no-store",
+    });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) return null;
+    return j.result;
+  } catch {
+    return null;
   }
 }
 
-// POST { buyer, buyerPts, referrer, orderId, orderTotal }
+async function addPurchasePoints(username: string, totalPi: number, orderCode: string) {
+  try {
+    const user = String(username || "").replace("@", "").toLowerCase().trim().slice(0, 40);
+    if (!user) return;
+    const pts = Math.round(totalPi * 10 * 100) / 100;
+    if (!Number.isFinite(pts) || pts <= 0) return;
+    const cur = Number(await redis(["HGET", "sosa:lb:board", user])) || 0;
+    const next = Math.round((cur + pts) * 100) / 100;
+    // Same rule as leaderboard POST: board only ever goes up, to cumulative total
+    if (next > cur + 0.000000001) {
+      await redis(["HSET", "sosa:lb:board", user, String(next)]);
+      await redis(["LPUSH", "sosa:lb:ledger", JSON.stringify({ user, reason: "order_points", points_added: Math.round((next - cur) * 100) / 100, order_id: orderCode, referred_user: "", date: new Date().toISOString() })]);
+      await redis(["LTRIM", "sosa:lb:ledger", 0, 4999]);
+    }
+  } catch (e) {
+    // Never fail the order because points failed
+    console.error("LEADERBOARD_POINTS_FAILED:", e);
+  }
+}
+
 export async function POST(req: Request) {
   try {
-    const body: any = await req.json().catch(() => ({}));
-    const buyer = normUser(body.buyer);
-    if (!buyer) return NextResponse.json({ ok: false, error: "buyer required" }, { status: 400 });
-    const referrer = normUser(body.referrer);
-    const buyerPts = num(body.buyerPts, 1e7);
-    const orderTotal = num(body.orderTotal, 1e4);
-    const orderId = String(body.orderId ?? "").trim().slice(0, 80);
-    const isSync = orderId.startsWith("sync-");
+    const b: any = await req.json().catch(() => ({}));
+    const order_code = str(b.order_code, 60).toUpperCase();
+    const payment_id = str(b.payment_id, 120);
+    const total_pi = num(b.total_pi, NaN);
+    const buyer_name = str(b.buyer_name, 120);
+    const buyer_phone = str(b.buyer_phone, 40);
+    const buyer_address = str(b.buyer_address, 400);
+    const buyer_username = str(b.buyer_username, 60);
+    if (!/^SOSA-[A-Z0-9-]{4,40}$/.test(order_code)) throw new Error("Invalid order code");
+    if (!payment_id) throw new Error("payment_id required");
+    if (!Number.isFinite(total_pi) || total_pi <= 0) throw new Error("Invalid total");
+    if (!buyer_name || !buyer_phone || !buyer_address || !buyer_username) throw new Error("Buyer name, phone, address and username are required");
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map((i: any) => ({
+      product_id: str(i && i.product_id, 80),
+      name: str(i && i.name, 120),
+      size: str(i && i.size, 10),
+      color: str(i && i.color, 30),
+      qty: Math.max(1, Math.floor(num(i && i.qty, 1))),
+      price: str(i && i.price, 20),
+    }));
+    if (!items.length) throw new Error("Order has no items");
+    if (items.some((i: any) => !i.product_id)) throw new Error("Every item needs a product_id");
 
-    await ensureBackfill();
+    // verify the payment with Pi
+    const apiKey = process.env.PI_API_KEY;
+    if (!apiKey) throw new Error("PI_API_KEY is not set in Vercel");
+    let pr: Response;
+    try {
+      pr = await fetch("https://api.minepi.com/v2/payments/" + encodeURIComponent(payment_id), { headers: { Authorization: "Key " + apiKey }, cache: "no-store" });
+    } catch { return NextResponse.json({ ok: false, error: "Could not reach Pi to verify the payment. Try again." }, { status: 502 }); }
+    if (!pr.ok) return NextResponse.json({ ok: false, error: "Payment could not be verified with Pi" }, { status: pr.status >= 500 ? 502 : 403 });
+    const pd: any = await pr.json().catch(() => ({}));
+    const done = pd && pd.status && pd.status.developer_completed === true;
+    const sameCode = String((pd && pd.metadata && pd.metadata.orderCode) || "").trim().toUpperCase() === order_code;
+    const sameAmount = Math.abs(num(pd && pd.amount, -1) - total_pi) < 0.00001;
+    if (!done || !sameCode || !sameAmount) return NextResponse.json({ ok: false, error: "Payment does not match this order" }, { status: 403 });
 
-    // 1) ORDER points: merge, never down. Every increase goes to the audit log.
-    if (buyerPts > 0) {
-      const cur = await getVal("board", buyer);
-      if (buyerPts > cur + 1e-9) {
-        await setVal("board", buyer, buyerPts);
-        await pushLedger({ user: buyer, reason: isSync ? "order_points_sync" : "order_points", points_added: buyerPts - cur, order_id: orderId, referred_user: "" });
+    const order = { buyer_name, buyer_phone, buyer_address, total_pi, buyer_username, order_code, payment_id, tx_id: str(b.tx_id, 120), delivery_type: str(b.delivery_type, 20) };
+    try {
+      const { data } = await sbRest("rpc/place_order", { method: "POST", body: { p_order: order, p_items: items } });
+      const isDuplicate = !!(data && data.duplicate);
+      // ONLY add points for a NEW order, never for a duplicate retry
+      if (!isDuplicate) {
+        await addPurchasePoints(buyer_username, total_pi, order_code);
       }
-    }
-
-    // 2) REFERRAL: referrer +5 pts, ONCE per referred user, on that user's FIRST PAID order only.
-    let referralPaid = 0;
-    let referralNote = "";
-    if (referrer && referrer !== buyer && orderId && !isSync && orderTotal > 0) {
-      const pointsBeforeThisOrder = buyerPts - orderTotal * 10; // buyerPts is cumulative and already includes this order
-      if (pointsBeforeThisOrder > 0.05) {
-        referralNote = "not_first_paid_order";
-      } else if (await claim("seen:ref-" + buyer)) {
-        await award(referrer, "referral_reward", REFERRAL_POINTS, orderId, buyer);
-        referralPaid = REFERRAL_POINTS;
-      } else {
-        referralNote = "already_paid_for_this_user";
+      return NextResponse.json({ ok: true, duplicate: isDuplicate, status: "NEW" });
+    } catch (e: any) {
+      const m = String((e && e.message) || "");
+      if (m.startsWith("OUT_OF_STOCK:")) {
+        const [, name, have, want] = m.split(":");
+        console.error("PAID BUT OUT OF STOCK - refund needed. payment:", payment_id, "order:", order_code, "item:", name, "have", have, "want", want);
+        return NextResponse.json({ ok: false, error: "Out of stock", detail: name + " (only " + have + " left, you ordered " + want + ")", paid: true, payment_id }, { status: 409 });
       }
+      if (m.startsWith("PRODUCT_GONE:")) {
+        console.error("PAID BUT PRODUCT GONE - refund needed. payment:", payment_id, "order:", order_code);
+        return NextResponse.json({ ok: false, error: "Out of stock", detail: "an item is no longer sold", paid: true, payment_id }, { status: 409 });
+      }
+      if (e && (e.code === "PGRST202" || /place_order/.test(m) && /function/i.test(m))) {
+        return NextResponse.json({ ok: false, error: "Stock setup missing: run supabase-stock-setup.sql in Supabase" }, { status: 500 });
+      }
+      throw e;
     }
-    return NextResponse.json({ ok: true, referralPaid, referralNote, board: await buildBoard(), storage: "upstash-redis" });
-  } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || "Server error" }, { status: 500 });
-  }
+  } catch (e: any) { return fail(e, 400); }
 }
