@@ -705,39 +705,33 @@ useEffect(() => {
     finishSaveOrder(newOrder, status);
   };
 
+  const retrySaveOrder = () => {
   const snap = JSON.parse(localStorage.getItem(unsavedKey) || "null");
-if (!snap) return;
-let pid = snap.paymentId || "";
-if (!pid) {
-  try {
-    const pays: any = await (window as any).Pi.getIncompletePayments();
-    if (pays && pays.length > 0) pid = pays[0].identifier || pays[0].paymentId || "";
+  if (!snap) return;
+  const doSend = (pid: string) => {
     if (pid) {
       snap.paymentId = pid;
       localStorage.setItem(unsavedKey, JSON.stringify(snap));
       setUnsavedPaid(snap);
     }
-  } catch {}
-}
-const sent = await sendOrderToServer(snap.order, pid);
-    if (sent.ok) {
-      try { localStorage.removeItem(unsavedKey(user || "")); } catch {}
-      setUnsavedPaid(null);
-      finishSaveOrder(snap.order, snap.status);
-    } else if (sent.fatal) {
-      try { localStorage.removeItem(unsavedKey(user || "")); } catch {}
-      setUnsavedPaid(null);
-      setOrderProblem("❌ " + sent.error + ". Your Pi payment (" + snap.paymentId + ") went through but the order was NOT created. Screenshot this and contact SOSA on WhatsApp for a refund.");
-    } else {
-      setOrderProblem("❌ Still could not save (" + sent.error + "). Check your connection and tap Retry again. Do NOT pay again.");
-    }
+    sendOrderToServer(snap.order, pid).then((sent) => {
+      if (sent) {
+        localStorage.removeItem(unsavedKey);
+        setUnsavedPaid(null);
+        fetchOrders();
+      }
+    });
   };
-
-  // on login: if a paid order was not saved last time, offer the retry again (and clear it on logout)
-  useEffect(() => {
-    if (!user) { setUnsavedPaid(null); setOrderProblem(""); return; }
-    try {
-      const raw = localStorage.getItem(unsavedKey(user));
+  const pid0 = snap.paymentId || "";
+  if (!pid0) {
+    (window as any).Pi.getIncompletePayments().then((pays: any) => {
+      const pid = pays && pays.length > 0 ? (pays[0].identifier || pays[0].paymentId || "") : "";
+      doSend(pid);
+    }).catch(() => doSend(""));
+  } else {
+    doSend(pid0);
+  }
+};
       if (raw) { setUnsavedPaid(JSON.parse(raw)); setOrderProblem("❌ A payment was received but its order is not saved yet. Tap Retry saving order. Do NOT pay again."); }
     } catch {}
   }, [user]);
