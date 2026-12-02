@@ -718,7 +718,7 @@ useEffect(() => {
       if (sent) {
         localStorage.removeItem(unsavedKey as any);
         setUnsavedPaid(null);
-        fetchOrders();
+        window.location.reload();
       }
     });
   };
