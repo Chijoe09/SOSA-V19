@@ -50,13 +50,6 @@ export async function POST(req: Request) {
     const order = { buyer_name, buyer_phone, buyer_address, total_pi, buyer_username, order_code, payment_id, tx_id: str(b.tx_id, 120), delivery_type: str(b.delivery_type, 20) };
     try {
       const { data } = await sbRest("rpc/place_order", { method: "POST", body: { p_order: order, p_items: items } });
-// Rule A: 1 Pi = 100 pts
-if (!(data && data.duplicate)) {
-  const earned = Math.round(total_pi * 100);
-  try {
-    await sbRest("rpc/add_purchase_points", { method: "POST", body: { p_username: buyer_username, p_points: earned, p_pi: total_pi } });
-  } catch {}
-}
 return NextResponse.json({ ok: true, duplicate: !!(data && data.duplicate), status: "NEW" });
     } catch (e: any) {
       const m = String((e && e.message) || "");
