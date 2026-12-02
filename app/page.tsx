@@ -705,10 +705,21 @@ useEffect(() => {
     finishSaveOrder(newOrder, status);
   };
 
-  const retrySaveOrder = async () => {
-    const snap = unsavedPaid;
-    if (!snap) { setOrderProblem(""); return; }
-    const sent = await sendOrderToServer(snap.order, snap.paymentId);
+  const snap = JSON.parse(localStorage.getItem(unsavedKey) || "null");
+if (!snap) return;
+let pid = snap.paymentId || "";
+if (!pid) {
+  try {
+    const pays: any = await (window as any).Pi.getIncompletePayments();
+    if (pays && pays.length > 0) pid = pays[0].identifier || pays[0].paymentId || "";
+    if (pid) {
+      snap.paymentId = pid;
+      localStorage.setItem(unsavedKey, JSON.stringify(snap));
+      setUnsavedPaid(snap);
+    }
+  } catch {}
+}
+const sent = await sendOrderToServer(snap.order, pid);
     if (sent.ok) {
       try { localStorage.removeItem(unsavedKey(user || "")); } catch {}
       setUnsavedPaid(null);
