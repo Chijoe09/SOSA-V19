@@ -459,7 +459,7 @@ useEffect(() => {
       setProductsErr(String((e && e.message) || e));
     }
   };
-  useEffect(() => { loadSharedBoard(); }, [user]);
+  useEffect(() => { loadProducts(); loadSharedBoard(); }, [user]);
   
   // Reload the board EVERY time the Leadership Board opens
   useEffect(() => { if (panel === "board") loadSharedBoard(); }, [panel]);
