@@ -460,25 +460,10 @@ useEffect(() => {
     }
   };
   useEffect(() => { loadProducts(); }, []);
-
-  // Sync my ORDER points to the server on login (never any bonus), then reload the board
-  useEffect(() => {
-    if (!user) return;
-    const me = normUser(user);
-    let mirror = 0;
-    try { mirror = parseFloat(localStorage.getItem(pointsKey(user)) || "0") || 0; } catch {}
-    const fromOrders = orders.filter((o) => o.status && o.status.includes("PAID")).reduce((sum, o) => sum + parseFloat(o.total || "0"), 0) * 10;
-    const myPts = Math.max(mirror, fromOrders);
-    if (myPts > 0) {
-      fetch("/api/leaderboard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ buyer: user, buyerPts: myPts, referrer: "", orderId: "sync-" + me, orderTotal: 0 }),
-      }).then(() => loadSharedBoard()).catch(() => {});
-    } else {
-      loadSharedBoard();
-    }
-  }, [user]);
+  
+  // Only READ the board on login - never send points from the phone
+  useEffect(() => { loadLeaderboard(); }, [user]);
+  
   // Reload the board EVERY time the Leadership Board opens
   useEffect(() => { if (panel === "board") loadSharedBoard(); }, [panel]);
 
