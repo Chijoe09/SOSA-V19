@@ -459,10 +459,7 @@ useEffect(() => {
       setProductsErr(String((e && e.message) || e));
     }
   };
-  useEffect(() => { loadProducts(); }, []);
-  
-  // Only READ the board on login - never send points from the phone
-  useEffect(() => { loadLeaderboard(); }, [user]);
+  useEffect(() => { loadSharedBoard(); }, [user]);
   
   // Reload the board EVERY time the Leadership Board opens
   useEffect(() => { if (panel === "board") loadSharedBoard(); }, [panel]);
