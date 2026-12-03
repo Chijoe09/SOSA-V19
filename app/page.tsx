@@ -651,14 +651,7 @@ useEffect(() => {
       localStorage.setItem(ordersKey(user || ""), JSON.stringify(nextOrders));
       const pts = nextOrders.filter((o) => o.status && o.status.includes("PAID")).reduce((sum, o) => sum + parseFloat(o.total || "0"), 0) * 10;
       localStorage.setItem(pointsKey(user || ""), pts.toFixed(1));
-      if (status.includes("PAID")) {
-        const refBy = normRef(localStorage.getItem("sosa_referred_by") || "");
-        fetch("/api/leaderboard", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ buyer: user, buyerPts: pts, referrer: refBy, orderId: String(newOrder.id), orderTotal: parseFloat(newOrder.total) }),
-        }).then(() => loadSharedBoard()).catch(() => {});
-      }
+      
     } catch {}
     setCart([]);
     setOrderProblem("");
