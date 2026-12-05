@@ -268,6 +268,19 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
   );
 }
 export default function Home() {
+     const [showSplash, setShowSplash] = useState<boolean | null>(null);
+  useEffect(() => {
+    try {
+      const seen = localStorage.getItem("sosa_splash_seen");
+      if (seen) { setShowSplash(false); return; }
+      setShowSplash(true);
+      const t = setTimeout(() => {
+        try { localStorage.setItem("sosa_splash_seen", "1"); } catch {}
+        setShowSplash(false);
+      }, 1800);
+      return () => clearTimeout(t);
+    } catch { setShowSplash(false); }
+  }, []);
   const [cart, setCart] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   // Leadership points: 1 Pi = 10 pts, only paid orders count
