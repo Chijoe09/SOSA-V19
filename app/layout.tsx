@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "SOSA-outfits", description: "Sophisticated Samples" };
+export const metadata: Metadata = { title: "SOSA outfits", description: "Sophisticated Samples", other: { google: "notranslate" } };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" translate="no" className="notranslate">
       <head>
         <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="beforeInteractive" />
       </head>
-      <body>{children}</body>
+      <body translate="no" className="notranslate">
     </html>
   );
 }
