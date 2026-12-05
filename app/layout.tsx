@@ -10,7 +10,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="beforeInteractive" />
       </head>
-      <body translate="no" className="notranslate">
+      <body translate="no" className="notranslate">{children}</body>
     </html>
   );
 }
