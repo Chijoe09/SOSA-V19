@@ -1173,9 +1173,9 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
             {orders.length === 0 && <p style={{ fontSize: 13, color: "#555" }}>No orders yet.</p>}
             {orders.map((o) => (
               <div key={o.id} style={{ border: "1px solid #eee", borderRadius: 10, padding: 10, marginBottom: 10 }}>
-               {/* DELIVERY STATUS */}
-<div style={{ display: 'inline-block', padding: '6px 12px', borderRadius: '20px', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', backgroundColor: o.deliveryStatus === 'DELIVERED' ? '#16a34a' : o.deliveryStatus === 'SENT' ? '#facc15' : '#e5e7eb', color: o.deliveryStatus === 'DELIVERED' ? '#fff' : '#000' }}>
-Status: {o.deliveryStatus || 'NEW'}
+              {/* DELIVERY STATUS */}
+<div style={{ display: 'inline-block', padding: '6px 12px', borderRadius: '20px', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', backgroundColor: o.status === 'DELIVERED' ? '#16a34a' : o.status === 'SENT' ? '#facc15' : '#e5e7eb', color: o.status === 'DELIVERED' ? '#fff' : '#000' }}>
+Status: {o.status === 'SENT' || o.status === 'DELIVERED' ? o.status : 'NEW'}
 </div>
                 <div style={{ fontSize: 11, color: "#777" }}>{o.date}</div>
                 <div style={{ fontSize: 12 }}><b>Name:</b> {o.fullName} • <b>Phone:</b> {o.phone}</div>
