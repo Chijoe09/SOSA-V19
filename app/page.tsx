@@ -454,25 +454,53 @@ useEffect(() => {
   } catch {}
 }, []);
 
-  // ===== Shop products: read from Supabase via /api/products =====
+    // ===== Shop products: read from Supabase via /api/products =====
   const [shopProducts, setShopProducts] = useState<any[]>([]);
   const [productsState, setProductsState] = useState<"loading" | "ok" | "error">("loading");
   const [productsErr, setProductsErr] = useState("");
+
+  // FIX 2: Sync delivery status from server (Admin SENT / DELIVERED)
+  const syncOrdersFromServer = async (username: string) => {
+    try {
+      if (!username) return;
+      const r = await fetch("/api/orders?username=" + encodeURIComponent(username), { cache: "no-store" });
+      const j: any = await r.json().catch(() => ({}));
+      const serverOrders: any[] = Array.isArray(j.orders) ? j.orders : Array.isArray(j.data) ? j.data : [];
+      if (!serverOrders.length) return;
+      setOrders((prev: any[]) => {
+        let changed = false;
+        const next = prev.map((o: any) => {
+          const code = o.code || o.order_code || o.orderCode;
+          const found = serverOrders.find((s: any) => s.order_code === code || s.code === code);
+          if (!found) return o;
+          const st = String(found.status || "").toUpperCase();
+          if ((st === "SENT" || st === "DELIVERED") && o.status !== st) {
+            changed = true;
+            return { ...o, status: st };
+          }
+          return o;
+        });
+        if (changed) { try { localStorage.setItem(orderKey(username), JSON.stringify(next)); } catch {} }
+        return changed ? next : prev;
+      });
+    } catch {}
+  };
+
   const loadProducts = async () => {
     setProductsState("loading");
+    setProductsErr("");
     try {
       const r = await fetch("/api/products", { cache: "no-store" });
-      const j: any = await r.json().catch(() => ({}));
+      const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok || !Array.isArray(j.products)) throw new Error(j.error || "Error " + r.status);
-      setShopProducts(j.products.map(rowToShopProduct));
+      setShopProducts(j.products.map(rawShopProduct));
       setProductsState("ok");
-      setProductsErr("");
     } catch (e: any) {
       setProductsState("error");
-      setProductsErr(String((e && e.message) || e));
+      setProductsErr(String((e as any).message || e));
     }
   };
-  useEffect(() => { loadProducts(); loadSharedBoard(); }, [user]);
+  useEffect(()=>{ loadProducts(); loadSharedBoard(); if (user) syncOrdersFromServer(user); }, [user]);
   
   // Reload the board EVERY time the Leadership Board opens
   useEffect(() => { if (panel === "board") loadSharedBoard(); }, [panel]);
