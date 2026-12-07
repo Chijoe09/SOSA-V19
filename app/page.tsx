@@ -480,7 +480,6 @@ useEffect(() => {
           }
           return o;
         });
-        if (changed) { try { localStorage.setItem(orderKey(username), JSON.stringify(next)); } catch {} }
         return changed ? next : prev;
       });
     } catch {}
