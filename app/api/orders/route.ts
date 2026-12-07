@@ -69,3 +69,28 @@ return NextResponse.json({ ok: true, duplicate: !!(data && data.duplicate), stat
     }
   } catch (e: any) { return fail(e, 400); }
 }
+
+
+// GET - called by My Orders to sync status (NEW / SENT / DELIVERED) from Supabase.
+// ?username=@chijoe09
+export async function GET(req: Request) {
+  try {
+    const u = new URL(req.url);
+    const username = str(u.searchParams.get("username") || "", 60);
+    if (!username) return NextResponse.json({ ok: false, error: "username required" }, { status: 400 });
+    const { data } = await sbRest(
+      "orders?buyer_username=eq." + encodeURIComponent(username) + "&select=*&order=created_at.desc",
+      { method: "GET" }
+    );
+    const orders = (Array.isArray(data) ? data : []).map((o: any) => ({
+      order_code: o.order_code,
+      status: o.status,
+      total_pi: o.total_pi,
+      created_at: o.created_at,
+      buyer_username: o.buyer_username,
+    }));
+    return NextResponse.json({ ok: true, orders, data: orders });
+  } catch (e: any) {
+    return fail(e, 400);
+  }
+}
