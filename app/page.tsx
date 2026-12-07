@@ -492,7 +492,7 @@ useEffect(() => {
       const r = await fetch("/api/products", { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok || !Array.isArray(j.products)) throw new Error(j.error || "Error " + r.status);
-      setShopProducts(j.products);
+      setShopProducts(j.products.map(rawShopProduct));
       setProductsState("ok");
     } catch (e: any) {
       setProductsState("error");
