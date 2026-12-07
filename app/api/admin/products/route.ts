@@ -19,6 +19,12 @@ function clean(b: any, partial: boolean) {
     out.stock = Math.floor(num(b.stock, NaN));
     if (!Number.isFinite(out.stock) || out.stock < 0) throw new Error("Stock must be 0 or more");
   }
+    if (!partial || b.sizes !== undefined) {
+    out.sizes = Array.isArray(b.sizes) ? b.sizes.map((s: any) => String(s).trim()).filter(Boolean) : (b.sizes ? [String(b.sizes).trim()] : []);
+  }
+  if (!partial || b.colors !== undefined) {
+    out.colors = Array.isArray(b.colors) ? b.colors.map((s: any) => String(s).trim()).filter(Boolean) : (b.colors ? [String(b.colors).trim()] : []);
+  }
   if (!partial || b.image_url !== undefined) {
     out.image_url = str(b.image_url, 500);
     if (out.image_url && !/^https:\/\//.test(out.image_url)) throw new Error("Photo link must be an https link (use the Upload button)");
