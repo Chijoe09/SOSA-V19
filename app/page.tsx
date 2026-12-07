@@ -484,6 +484,24 @@ useEffect(() => {
       });
     } catch {}
   };
+function normalizeProduct(r: any) {
+  const name = String(r.name || "")
+  const category = String(r.category || "Shoes")
+  const realColors = r.colors || r.colours || (r.color ? [r.color] : ["Black"])
+  const realSizes = r.sizes || (r.size ? [r.size] : ["One Size"])
+  return {
+    id: String(r.id ?? r.slug ?? name),
+    name,
+    category,
+    price: Number(r.price ?? 0),
+    color: String(realColors[0] || "Black"),
+    colors: realColors.map(String),
+    size: String(realSizes[0] || "One Size"),
+    sizes: realSizes.map(String),
+    image_url: String(r.image_url || r.image || ""),
+    description: String(r.description || ""),
+  }
+}
 
   const loadProducts = async () => {
     setProductsState("loading");
