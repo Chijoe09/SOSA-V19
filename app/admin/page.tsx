@@ -65,6 +65,8 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState("");
   const [formOk, setFormOk] = useState("");
+  const [sizesText, setSizesText] = useState("")
+const [colorsText, setColorsText] = useState("")
 
   const api = async (path: string, init: any = {}) => {
     const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
@@ -113,10 +115,11 @@ export default function AdminPage() {
   const logout = () => { try { sessionStorage.removeItem(PW_KEY); } catch {} pwRef.current = ""; setAuthed(false); setPw(""); setSum(null); setProducts([]); setOrders([]); };
 
   // ---------- products ----------
-  const resetForm = () => { setEditId(null); setName(""); setPrice(""); setCategory(""); setDescription(""); setStock(""); setImageUrl(""); setFormErr(""); };
+  const resetForm = () => { setEditId(null); setName(""); setPrice(""); setCategory(""); setDescription(""); setStock(""); setImageUrl(""); setSizesText(""); setColorsText(""); setFormErr(""); };
   const startEdit = (p: any) => {
     setEditId(String(p.id)); setName(p.name || ""); setPrice(String(p.price ?? "")); setCategory(p.category || ""); setDescription(p.description || "");
     setStock(String(p.stock ?? "")); setImageUrl(p.image_url || ""); setFormErr(""); setFormOk("");
+    setSizesText(Array.isArray(p.sizes) ? p.sizes.join(",") : (p.size ? String(p.size) : "")); setColorsText(Array.isArray(p.colors) ? p.colors.join(",") : (p.color ? String(p.color) : ""));
     window.scrollTo({ top: document.getElementById("product-form")?.offsetTop || 0, behavior: "smooth" });
   };
   const onPickPhoto = async (e: any) => {
@@ -141,7 +144,7 @@ export default function AdminPage() {
     if (stock.trim() === "" || !Number.isFinite(Number(stock)) || Number(stock) < 0) { setFormErr("Stock must be 0 or more."); return; }
     setSaving(true);
     try {
-      const body: any = { name: name.trim(), price: Number(price), category: category.trim(), description: description.trim(), stock: Math.floor(Number(stock)), image_url: imageUrl };
+      const body: any = { name: name.trim(), price: Number(price), category: category.trim(), description: description.trim(), stock: Math.floor(Number(stock)),sizes: sizesText.split(",").map(s=>s.trim()).filter(Boolean), colors: colorsText.split(",").map(s=>s.trim()).filter(Boolean), image_url: imageUrl };
       if (editId) await api("/api/admin/products", { method: "PATCH", body: JSON.stringify({ id: editId, ...body }) });
       else await api("/api/admin/products", { method: "POST", body: JSON.stringify(body) });
       setFormOk(editId ? "Changes saved." : "Product added.");
@@ -229,6 +232,8 @@ export default function AdminPage() {
         <datalist id="sosa-cats"><option value="Heel" /><option value="Flat" /><option value="Palm Slide" /><option value="Bag" /></datalist>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" rows={3} style={{ ...input, resize: "vertical" }} />
         <input value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Stock (how many)" inputMode="numeric" style={input} />
+        <input value={sizesText} onChange={(e)=>setSizesText(e.target.value)} placeholder="Sizes e.g. 38,39,40 or S,M,L" style={input} />
+<input value={colorsText} onChange={(e)=>setColorsText(e.target.value)} placeholder="Colours e.g. Black,Red,Gold" style={input} />
         <input ref={fileRef} type="file" accept="image/*" onChange={onPickPhoto} style={{ display: "none" }} />
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
           <button onClick={() => fileRef.current && fileRef.current.click()} disabled={uploading} style={{ ...yellowBtn, opacity: uploading ? 0.6 : 1 }}>{uploading ? "Uploading photo..." : "Choose Photo / Upload"}</button>
