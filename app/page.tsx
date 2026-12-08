@@ -1148,8 +1148,8 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
               <div style={descSt}>{p.desc}</div>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
                 <div style={{ display: "flex", gap: 3 }}>
-                  <select value={ch.size} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })} style={selSt}>{SIZES.map((s) => <option key={s} value={s}>{s}</option>)}</select>
-                  <select value={ch.color} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })} style={selSt}><option>Black</option><option>Red</option><option>Gold</option><option>Silver</option></select>
+                  <select value={ch.size} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })} style={selSt}>{sizesFor(p).map(s => <option key={s} value={s}>{s}</option>)}</select>
+                  <select value={ch.color} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })} style={selSt}>{colorsFor(p).map(c => <option key={c} value={c}>{c}</option>)}</select>
                 </div>
                 <div style={{ display: "flex", gap: 3 }}>
                   <button onClick={() => setSelected({ ...p, size: ch.size, color: ch.color })} style={{ ...cardBtn, background: "#000", color: "#fff" }}>👁 View</button>
