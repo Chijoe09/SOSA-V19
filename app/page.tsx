@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { sizesFor, colorsFor } from "@/lib/products";
 
 // ===== SOSA SETTINGS - change links here, in one easy place =====
 // CHANGE SOSA WHATSAPP HERE
