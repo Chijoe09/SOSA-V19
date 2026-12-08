@@ -48,21 +48,25 @@ const CLOTH_SIZES = ["S", "M", "L", "XL", "XXL"];
 const SIZES = CLOTH_SIZES;
 
 // Sizes + Colours for ONE product — Admin first, then smart fallback by category
-function sizesFor(p: any) {
+function sizesFor(p: any): string[] {
+  if (typeof p?.sizes === "string" && p.sizes.trim()) return p.sizes.split(",").map((s: any) => String(s).trim()).filter(Boolean);
   if (Array.isArray(p?.sizes) && p.sizes.length) return p.sizes.map((s: any) => String(s).trim()).filter(Boolean);
   if (p?.size) return [String(p.size)];
   const cat = String(p?.category || p?.cat || "").toLowerCase();
   const name = String(p?.name || "").toLowerCase();
   if (cat.includes("bag") || name.includes("bag")) return ["One Size"];
-  if (cat.includes("heel") || cat.includes("flat") || cat.includes("palm") || cat.includes("slide") || cat.includes("shoe") || cat.includes("sandal") || cat.includes("sneaker") || cat.includes("heel")) return SHOE_SIZES;
-  if (cat.includes("tshirt") || cat.includes("t-shirt") || cat.includes("shirt") || cat.includes("jean") || cat.includes("trouser") || cat.includes("native") || cat.includes("set")) return CLOTH_SIZES;
+  if (cat.includes("heel") || cat.includes("flat") || cat.includes("palm") || cat.includes("slide") || cat.includes("shoe") || cat.includes("sandal") || cat.includes("sneaker")) return SHOE_SIZES;
+  if (cat.includes("tshirt") || cat.includes("t-shirt") || cat.includes("shirt") || cat.includes("jean") || cat.includes("trouser") || cat.includes("native") || cat.includes("set") || cat.includes("top")) return CLOTH_SIZES;
   return SHOE_SIZES;
 }
-function colorsFor(p: any) {
+function colorsFor(p: any): string[] {
+  if (typeof p?.colors === "string" && p.colors.trim()) return p.colors.split(",").map((s: any) => String(s).trim()).filter(Boolean);
+  if (typeof p?.colours === "string" && p.colours.trim()) return p.colours.split(",").map((s: any) => String(s).trim()).filter(Boolean);
   if (Array.isArray(p?.colors) && p.colors.length) return p.colors.map((s: any) => String(s).trim()).filter(Boolean);
   if (Array.isArray(p?.colours) && p.colours.length) return p.colours.map((s: any) => String(s).trim()).filter(Boolean);
   if (p?.color) return [String(p.color)];
-  return ["Black", "Red", "Gold", "Silver", "Blue", "Brown", "White"];
+  if (p?.colour) return [String(p.colour)];
+  return ["Black","Red","Gold","Silver","Blue","Brown","White"];
 }
 // Per-Pi-user storage keys (so buyers on the same phone never see each other's data)
 const SESSION_KEY = "sosa_session_user";
