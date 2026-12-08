@@ -42,23 +42,28 @@ const warmPiServer = async () => {
 };
 
 // Products come from Supabase through /api/products (no hardcoded list).
-const COLOR_WORDS = ["Gold", "Silver", "Red", "Black"];
-const rowToShopProduct = (r: any) => {
-  const name = String((r && r.name) || "");
-  const category = String((r && r.category) || "").trim();
-  return {
-    id: r.id,
-    name,
-    cat: category ? "SOSA • " + category.toUpperCase() : "SOSA",
-    price: Number(r.price || 0) + " Pi",
-    color: COLOR_WORDS.find((c) => name.toLowerCase().includes(c.toLowerCase())) || "Black",
-    desc: String((r && r.description) || ""),
-    image_url: String((r && r.image_url) || ""),
-  };
-};
+const COLOR_WORDS = ["Gold", "Silver", "Red", "Black", "Blue", "Brown", "White", "Green"];
+const SHOE_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46"];
+const CLOTH_SIZES = ["S", "M", "L", "XL", "XXL"];
+const SIZES = CLOTH_SIZES;
 
-const SIZES = ["S", "M", "L", "XL", "XXL"];
-
+// Sizes + Colours for ONE product — Admin first, then smart fallback by category
+function sizesFor(p: any) {
+  if (Array.isArray(p?.sizes) && p.sizes.length) return p.sizes.map((s: any) => String(s).trim()).filter(Boolean);
+  if (p?.size) return [String(p.size)];
+  const cat = String(p?.category || p?.cat || "").toLowerCase();
+  const name = String(p?.name || "").toLowerCase();
+  if (cat.includes("bag") || name.includes("bag")) return ["One Size"];
+  if (cat.includes("heel") || cat.includes("flat") || cat.includes("palm") || cat.includes("slide") || cat.includes("shoe") || cat.includes("sandal") || cat.includes("sneaker") || cat.includes("heel")) return SHOE_SIZES;
+  if (cat.includes("tshirt") || cat.includes("t-shirt") || cat.includes("shirt") || cat.includes("jean") || cat.includes("trouser") || cat.includes("native") || cat.includes("set")) return CLOTH_SIZES;
+  return SHOE_SIZES;
+}
+function colorsFor(p: any) {
+  if (Array.isArray(p?.colors) && p.colors.length) return p.colors.map((s: any) => String(s).trim()).filter(Boolean);
+  if (Array.isArray(p?.colours) && p.colours.length) return p.colours.map((s: any) => String(s).trim()).filter(Boolean);
+  if (p?.color) return [String(p.color)];
+  return ["Black", "Red", "Gold", "Silver", "Blue", "Brown", "White"];
+}
 // Per-Pi-user storage keys (so buyers on the same phone never see each other's data)
 const SESSION_KEY = "sosa_session_user";
 const ordersKey = (u: string) => "orders_@" + u;
