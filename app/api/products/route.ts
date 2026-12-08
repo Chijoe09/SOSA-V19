@@ -14,7 +14,7 @@ export async function GET() {
     if (!url || !key) throw new Error("Supabase is not connected: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel");
 
     const r = await fetch(
-      url + "/rest/v1/products?select=id,name,price,category,description,stock,image_url,is_visible,created_at&is_visible=eq.true&order=created_at.asc&limit=2000",
+      url + "/rest/v1/products?select=*&is_visible=eq.true&order=created_at.asc&limit=2000",
       { headers: { apikey: key, Authorization: "Bearer " + key }, cache: "no-store" }
     );
     const data: any = await r.json().catch(() => null);
@@ -30,6 +30,12 @@ export async function GET() {
       image_url: p.image_url,
       is_visible: p.is_visible,
       visible: p.is_visible,
+      sizes: p.sizes ?? p.size ?? null,
+size: p.size ?? p.sizes ?? null,
+colours: p.colours ?? p.colors ?? null,
+colors: p.colors ?? p.colours ?? null,
+color: p.color ?? p.colour ?? null,
+colour: p.colour ?? p.color ?? null,
     }));
     return NextResponse.json({ ok: true, products }, { headers: { "Cache-Control": "no-store" } });
   } catch (e: any) {
