@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { sizesFor, colorsFor } from "@/lib/products";
 
 // ===== SOSA SETTINGS - change links here, in one easy place =====
 // CHANGE SOSA WHATSAPP HERE
@@ -648,7 +649,12 @@ function normalizeProduct(r: any) {
   const bg = dark ? "#000" : "#f2f2f2";
   const mainText = dark ? "#fff" : "#000";
   const subText2 = dark ? "#aaa" : "#777";
-  const getChoice = (p: any) => choices[p.id] || { size: "M", color: p.color };
+  const getChoice = (p: any) => {
+  if (choices[p.id]) return choices[p.id];
+  const ss = sizesFor(p);
+  const cc = colorsFor(p);
+  return { size: ss[0] || "One Size", color: cc[0] || p.color || "Black" };
+};
   const addToCart = (p: any) => {
     const ch = getChoice(p);
     const key = p.id + "-" + ch.color + "-" + ch.size;
