@@ -484,7 +484,7 @@ useEffect(() => {
           const found = serverOrders.find((s: any) => s.order_code === code || s.code === code);
           if (!found) return o;
           const st = String(found.status || "").toUpperCase();
-          if ((st === "SENT" || st === "DELIVERED") && o.status !== st) {
+          if ((st === "SENT" || st === "DELIVERED" || st === "PAID") && o.status !== st) {
             changed = true;
             return { ...o, status: st };
           }
