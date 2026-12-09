@@ -21,13 +21,13 @@ export async function PATCH(req: Request) {
     const body: any = await req.json().catch(() => ({}));
     const id = str(body.id, 80);
     const next = str(body.status, 20).toUpperCase();
-   const statusFilter = next === "SENT" ? "in.(NEW,PAID)" : next === "DELIVERED" ? "eq.SENT" : "";
+  const statusFilter = next === "SENT" ? "in.(NEW,PAID)" : next === "DELIVERED" ? "eq.SENT" : "";
 if (!id || !statusFilter) throw new Error("Status must be SENT or DELIVERED");
-    // the update only happens if the order is STILL in the expected current status (no skipping, no going back)
-    const { data } = await sbRest("orders?id=eq." + encodeURIComponent(id) + "&status=" + statusFilter, ...
-    if (!Array.isArray(data) || !data.length) {
-      if (!data || !Array.isArray(data) || data.length !== 1) return NextResponse.json({ ok: false, error: "This order is not " + (next === "SENT" ? "NEW/PAID" : "SENT") + " any more (already updated or locked). Refresh." }, { status: 409 });
-    }
-    return NextResponse.json({ ok: true, order: data[0] });
+// The update only happens if the order is still in the expected current status (no skipping, no going back)
+const { data } = await sbRest("orders?id=eq." + encodeURIComponent(id) + "&status=" + statusFilter, { method: "PATCH", body: { status: next }, prefer: "return=representation" });
+if (!Array.isArray(data) || !data.length) {
+  if (!data || !Array.isArray(data) || data.length !== 1) return NextResponse.json({ ok: false, error: "This order is not " + (next === "SENT" ? "NEW/PAID" : "SENT") + " any more (already updated or locked). Refresh." }, { status: 409 });
+}
+return NextResponse.json({ ok: true, order: data[0] });
   } catch (e: any) { return fail(e, 400); }
 }
