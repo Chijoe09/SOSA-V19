@@ -21,12 +21,12 @@ export async function PATCH(req: Request) {
     const body: any = await req.json().catch(() => ({}));
     const id = str(body.id, 80);
     const next = str(body.status, 20).toUpperCase();
-    const expectedNow = next === "SENT" ? "NEW" : next === "DELIVERED" ? "SENT" : "";
-    if (!id || !expectedNow) throw new Error("Status must be SENT or DELIVERED");
+   const statusFilter = next === "SENT" ? "in.(NEW,PAID)" : next === "DELIVERED" ? "eq.SENT" : "";
+if (!id || !statusFilter) throw new Error("Status must be SENT or DELIVERED");
     // the update only happens if the order is STILL in the expected current status (no skipping, no going back)
-    const { data } = await sbRest("orders?id=eq." + encodeURIComponent(id) + "&status=eq." + expectedNow, { method: "PATCH", body: { status: next }, prefer: "return=representation" });
+    const { data } = await sbRest("orders?id=eq." + encodeURIComponent(id) + "&status=" + statusFilter, ...
     if (!Array.isArray(data) || !data.length) {
-      return NextResponse.json({ ok: false, error: "This order is not " + expectedNow + " any more (already updated or locked). Refresh." }, { status: 409 });
+      if (!data || !Array.isArray(data) || data.length !== 1) return NextResponse.json({ ok: false, error: "This order is not " + (next === "SENT" ? "NEW/PAID" : "SENT") + " any more (already updated or locked). Refresh." }, { status: 409 });
     }
     return NextResponse.json({ ok: true, order: data[0] });
   } catch (e: any) { return fail(e, 400); }
