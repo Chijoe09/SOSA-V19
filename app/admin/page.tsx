@@ -66,7 +66,7 @@ export default function AdminPage() {
   const [formErr, setFormErr] = useState("");
   const [formOk, setFormOk] = useState("");
   const [sizesText, setSizesText] = useState("")
-const [colorsText, setColorsText] = useState("")
+  const [colorsText, setColorsText] = useState("")
 
   const api = async (path: string, init: any = {}) => {
     const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
@@ -169,7 +169,10 @@ const [colorsText, setColorsText] = useState("")
 
   // ---------- orders ----------
   const advance = async (o: any) => {
-    const next = o.status === "NEW" ? "SENT" : o.status === "SENT" ? "DELIVERED" : "";
+    // FIXED: PAID orders were returning early with next = "" and doing nothing.
+    // Real flow is NEW -> PAID -> SENT -> DELIVERED
+    const stUp = String(o.status || "").toUpperCase();
+    const next = stUp === "NEW" || stUp === "PAID" ? "SENT" : stUp === "SENT" ? "DELIVERED" : "";
     if (!next) return;
     if (next === "DELIVERED" && !window.confirm("Mark this order DELIVERED? It will be locked and cannot be changed back.")) return;
     setBusyId("o" + o.id); setOrdErr("");
@@ -276,9 +279,10 @@ const [colorsText, setColorsText] = useState("")
       {orders.map((o) => {
         const items: any[] = Array.isArray(o.items) ? o.items : [];
         const st = String(o.status || "NEW").toUpperCase();
+        // FIXED: PAID gets its own green color, no longer falls through to white NEW
         const btn: any = st === "DELIVERED"
           ? { background: "#00843d", color: "#fff" }
-          : st === "SENT" ? { background: "#f5b301", color: "#000" } : { background: "#fff", color: "#000" };
+          : st === "SENT" ? { background: "#f5b301", color: "#000" } : st === "PAID" ? { background: "#00843d", color: "#fff" } : { background: "#fff", color: "#000" };
         return (
           <div key={o.id} style={card}>
             <div style={{ fontSize: 12, color: "#aaa" }}>{lagosTime(o.created_at)}</div>
@@ -291,7 +295,8 @@ const [colorsText, setColorsText] = useState("")
             <div style={{ fontSize: 14, fontWeight: 800, marginTop: 6 }}>Total: {pi(o.total_pi)} Pi</div>
             <div style={{ fontSize: 11, color: "#777", marginTop: 2, wordBreak: "break-all" }}>{o.order_code} {o.buyer_username ? "• @" + o.buyer_username : ""}</div>
             <button onClick={() => advance(o)} disabled={st === "DELIVERED" || busyId === "o" + o.id} style={{ ...btn, border: 0, borderRadius: 20, padding: "12px 14px", fontWeight: 800, fontSize: 14, width: "100%", marginTop: 10, opacity: busyId === "o" + o.id ? 0.6 : 1 }}>
-              {st === "DELIVERED" ? "DELIVERED ✓ (locked)" : st === "SENT" ? "SENT - tap to mark DELIVERED" : "NEW - tap to mark SENT"}
+              {/* FIXED: PAID no longer shows as NEW */}
+              {st === "DELIVERED" ? "DELIVERED ✓ (locked)" : st === "SENT" ? "SENT - tap to mark DELIVERED" : st === "PAID" ? "PAID - tap to mark SENT" : "NEW - tap to mark SENT"}
             </button>
           </div>
         );
