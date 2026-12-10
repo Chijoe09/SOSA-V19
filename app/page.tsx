@@ -250,18 +250,21 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
         {products.map((p, i) => {
           const ch = getChoice(p);
           return (
-            <div key={p.id} data-slide="1" onClick={() => onOpen(p)} style={{ ...cardBox, flex: "0 0 calc((100% - 12px) / 3)", scrollSnapAlign: "center", cursor: "pointer", opacity: i === active ? 1 : 0.8 }}>
-              <ProductPhoto p={p} />
-              <div style={bodyBox}>
-                <div style={nameSt}>{p.name}</div>
-                <div style={priceSt}>{p.price} • {ch.color}</div>
-                <div style={descSt}>{p.desc}</div>
-                <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
-                  <div style={{ height: 22, border: "1px solid #ddd", borderRadius: 5, fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>{ch.color} / {ch.size}</div>
-                  <div style={{ ...cardBtn, flex: "none", background: "#f5b301", color: "#000", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>View &amp; Add to Cart</div>
-                </div>
-              </div>
-            </div>
+           <div key={p.id} data-slide="1" onClick={() => onOpen(p)} style={{ ...cardBox, flex: "0 0 calc((100% - 12px) / 3)", scrollSnapAlign: "center", cursor: "pointer", opacity: i === active ? 1 : 0.8 }}>
+  <ProductPhoto p={p} />
+  <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
+    <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
+    <div style={{ ...priceSt, textAlign: "center", fontWeight: 800 }}>{p.price} • {ch.color}</div>
+    <div style={{ ...descSt, textAlign: "center" }}>{p.desc}</div>
+    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6, alignItems: "center", width: "100%" }}>
+      <div style={{ display: "flex", gap: 6, justifyContent: "center", width: "100%" }}>
+        <select value={ch.size} onChange={(e) => { e.stopPropagation(); setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } }); }} onClick={(e) => e.stopPropagation()} style={{ ...selSt, flex: 1, textAlign: "center" }}>{sizesFor(p).map(s => <option key={s} value={s}>{s}</option>)}</select>
+        <select value={ch.color} onChange={(e) => { e.stopPropagation(); setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } }); }} onClick={(e) => e.stopPropagation()} style={{ ...selSt, flex: 1, textAlign: "center" }}>{colorsFor(p).map(c => <option key={c} value={c}>{c}</option>)}</select>
+      </div>
+      <button onClick={(e) => { e.stopPropagation(); onOpen(p); }} style={{ ...cardBtn, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 10, padding: "13px 0", fontWeight: 900, fontSize: 15 }}>View & Add to Cart</button>
+    </div>
+  </div>
+</div>
           );
         })}
         {spacer}
@@ -1141,24 +1144,21 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
         {visibleProducts.map((p) => {
           const ch = getChoice(p);
           return (
-          <div key={p.id} style={cardBox}>
-            <ProductPhoto p={p} />
-            <div style={bodyBox}>
-              <div style={nameSt}>{p.name}</div>
-              <div style={priceSt}>{p.price} • {ch.color}</div>
-              <div style={descSt}>{p.desc}</div>
-              <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
-                <div style={{ display: "flex", gap: 3 }}>
-                  <select value={ch.size} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })} style={selSt}>{sizesFor(p).map(s => <option key={s} value={s}>{s}</option>)}</select>
-                  <select value={ch.color} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })} style={selSt}>{colorsFor(p).map(c => <option key={c} value={c}>{c}</option>)}</select>
-                </div>
-                <div style={{ display: "flex", gap: 3 }}>
-                  <button onClick={() => setSelected({ ...p, size: ch.size, color: ch.color })} style={{ ...cardBtn, background: "#000", color: "#fff" }}>👁 View</button>
-                  <button onClick={() => addToCart(p)} style={{ ...cardBtn, background: "#f5b301", color: "#000" }}>Add to Cart</button>
-                </div>
-              </div>
-            </div>
-          </div>
+         <div key={p.id} style={cardBox}>
+  <ProductPhoto p={p} />
+  <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
+    <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
+    <div style={{ ...priceSt, textAlign: "center", fontWeight: 800 }}>{p.price} • {ch.color}</div>
+    <div style={{ ...descSt, textAlign: "center" }}>{p.desc}</div>
+    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6, alignItems: "center", width: "100%" }}>
+      <div style={{ display: "flex", gap: 6, justifyContent: "center", width: "100%" }}>
+        <select value={ch.size} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })} style={{ ...selSt, flex: 1, textAlign: "center" }}>{sizesFor(p).map(s => <option key={s} value={s}>{s}</option>)}</select>
+        <select value={ch.color} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })} style={{ ...selSt, flex: 1, textAlign: "center" }}>{colorsFor(p).map(c => <option key={c} value={c}>{c}</option>)}</select>
+      </div>
+      <button onClick={() => setSelected({ ...p, size: ch.size, color: ch.color })} style={{ ...cardBtn, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 10, padding: "13px 0", fontWeight: 900, fontSize: 15 }}>View & Add to Cart</button>
+    </div>
+  </div>
+</div>
           );
         })}
       </div>
