@@ -258,8 +258,8 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
     <div style={{ ...descSt, textAlign: "center" }}>{p.desc}</div>
     <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6, alignItems: "center", width: "100%" }}>
       <div style={{ display: "flex", gap: 6, justifyContent: "center", width: "100%" }}>
-        <select value={ch.size} onChange={(e) => { e.stopPropagation(); setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } }); }} onClick={(e) => e.stopPropagation()} style={{ ...selSt, flex: 1, textAlign: "center" }}>{sizesFor(p).map(s => <option key={s} value={s}>{s}</option>)}</select>
-        <select value={ch.color} onChange={(e) => { e.stopPropagation(); setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } }); }} onClick={(e) => e.stopPropagation()} style={{ ...selSt, flex: 1, textAlign: "center" }}>{colorsFor(p).map(c => <option key={c} value={c}>{c}</option>)}</select>
+<div style={{ ...selSt, flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>{ch.size}</div>
+<div style={{ ...selSt, flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>{ch.color}</div>
       </div>
       <button onClick={(e) => { e.stopPropagation(); onOpen(p); }} style={{ ...cardBtn, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 10, padding: "13px 0", fontWeight: 900, fontSize: 15 }}>View & Add to Cart</button>
     </div>
