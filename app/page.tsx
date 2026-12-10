@@ -149,10 +149,10 @@ function Barcode({ code }: { code: string }) {
 }
 
 // Shared compact card sizes - used by BOTH the grid and the slideshow so they always match
-const CARD_MIN_H = 210;
+const CARD_MIN_H = 330;
 const cardBox: any = { background: "#fff", color: "#000", borderRadius: 10, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: CARD_MIN_H };
-const imgBox: any = { background: "#000", textAlign: "center", padding: "3px 2px", height: 85, display: "flex", flexDirection: "column", justifyContent: "center", overflow: "hidden" };
-const bodyBox: any = { padding: 4, display: "flex", flexDirection: "column", gap: 3, flex: 1 };
+const imgBox: any = { background: "#000", textAlign: "center", padding: "3px 2px", height: 210, display: "flex", flexDirection: "column", justifyContent: "center", overflow: "hidden" };
+const bodyBox: any = { padding: 4, display: "flex", flexDirection: "column", gap: 3, flex: 1, justifyContent: "flex-end" };
 const nameSt: any = { fontSize: 10, fontWeight: 800, lineHeight: 1.15, minHeight: 23, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
 const priceSt: any = { fontSize: 10, fontWeight: 800, color: "#b45309", lineHeight: 1.2 };
 const descSt: any = { fontSize: 8, lineHeight: 1.25, height: 20, color: "#555", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
