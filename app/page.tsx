@@ -170,7 +170,7 @@ function ProductPhoto({ p, h }: { p: any, h?: number }) {
   );
   }
   return (
-    <div style={imgBox}>
+    <div style={{ ...imgBox, height: h || 85 }}>
       <div style={{ color: "#f5b301", fontSize: 7.5, fontWeight: 700, lineHeight: 1.2 }}>{p.cat}</div>
       <div style={{ color: "#aaa", fontSize: 7.5, lineHeight: 1.2 }}>📷 Photo Coming Soon</div>
     </div>
