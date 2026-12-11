@@ -160,11 +160,11 @@ const selSt: any = { flex: 1, minWidth: 0, height: 22, fontSize: 9, padding: 1, 
 const cardBtn: any = { flex: 1, minWidth: 0, height: 36, border: 0, borderRadius: 6, fontSize: 9, fontWeight: 700, lineHeight: 1.15, padding: 0 };
 
 // Card photo: the real image_url, otherwise "Photo Coming Soon"
-function ProductPhoto({ p }: { p: any }) {
+function ProductPhoto({ p, h }: { p: any, h?: number }) {
   const [bad, setBad] = useState(false);
   if (p.image_url && !bad) {
     return (
-      <div style={{ ...imgBox, padding: 0 }}>
+      style={{ ...imgBox, height: h || 85 }}
         <img src={p.image_url} alt={p.name} loading="lazy" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       </div>
     );
@@ -256,7 +256,7 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
     <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
     <div style={{ ...priceSt, textAlign: "center", fontWeight: 800 }}>{p.price} • {ch.color}</div>
     <div style={{ ...descSt, textAlign: "center" }}>{p.desc}</div>
-    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6, alignItems: "center", width: "100%" }}>
+    <div style={{ marginTop: 0, display: "flex", flexDirection: "column", gap: 6, alignItems: "center", width: "100%" }}>
       <div style={{ display: "flex", gap: 6, justifyContent: "center", width: "100%" }}>
 <div style={{ ...selSt, flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>{ch.size}</div>
 <div style={{ ...selSt, flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>{ch.color}</div>
