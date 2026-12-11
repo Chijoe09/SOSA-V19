@@ -1145,12 +1145,12 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
           const ch = getChoice(p);
           return (
          <div key={p.id} style={cardBox}>
-  <ProductPhoto p={p} />
+  <ProductPhoto p={p} h={140} />
   <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
     <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
     <div style={{ ...priceSt, textAlign: "center", fontWeight: 800 }}>{p.price} • {ch.color}</div>
     <div style={{ ...descSt, textAlign: "center" }}>{p.desc}</div>
-    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6, alignItems: "center", width: "100%" }}>
+    <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", width: "100%" }}>
       <div style={{ display: "flex", gap: 6, justifyContent: "center", width: "100%" }}>
         <select value={ch.size} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })} style={{ ...selSt, flex: 1, textAlign: "center" }}>{sizesFor(p).map(s => <option key={s} value={s}>{s}</option>)}</select>
         <select value={ch.color} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })} style={{ ...selSt, flex: 1, textAlign: "center" }}>{colorsFor(p).map(c => <option key={c} value={c}>{c}</option>)}</select>
