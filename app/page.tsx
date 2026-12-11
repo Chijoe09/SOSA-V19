@@ -163,11 +163,11 @@ const cardBtn: any = { flex: 1, minWidth: 0, height: 36, border: 0, borderRadius
 function ProductPhoto({ p, h }: { p: any, h?: number }) {
   const [bad, setBad] = useState(false);
   if (p.image_url && !bad) {
-    return (
-      style={{ ...imgBox, height: h || 85 }}
-        <img src={p.image_url} alt={p.name} loading="lazy" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-      </div>
-    );
+     return (
+    <div style={{ ...imgBox, height: h || 85 }}>
+      <img src={p.image_url} alt={p.name} loading="lazy" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+    </div>
+  );
   }
   return (
     <div style={imgBox}>
