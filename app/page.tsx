@@ -150,7 +150,7 @@ function Barcode({ code }: { code: string }) {
 
 // Shared compact card sizes - used by BOTH the grid and the slideshow so they always match
 const CARD_MIN_H = 210;
-const cardBox: any = { background: "#fff", color: "#000", borderRadius: 10, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: CARD_MIN_H };
+const cardBox: any = { background: "#fff", color: "#000", borderRadius: 10, overflow: "hidden", display: "flex", flexDirection: "column" };
 const imgBox: any = { background: "#000", textAlign: "center", padding: "3px 2px", height: 85, display: "flex", flexDirection: "column", justifyContent: "center", overflow: "hidden" };
 const bodyBox: any = { padding: 4, display: "flex", flexDirection: "column", gap: 3, flex: 1, justifyContent: "flex-end" };
 const nameSt: any = { fontSize: 10, fontWeight: 800, lineHeight: 1.15, minHeight: 23, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
@@ -160,23 +160,28 @@ const selSt: any = { flex: 1, minWidth: 0, height: 22, fontSize: 9, padding: 1, 
 const cardBtn: any = { flex: 1, minWidth: 0, height: 36, border: 0, borderRadius: 6, fontSize: 9, fontWeight: 700, lineHeight: 1.15, padding: 0 };
 
 // Card photo: the real image_url, otherwise "Photo Coming Soon"
-function ProductPhoto({ p, h }: { p: any, h?: number }) {
+function ProductPhoto({ p, h = 85 }: { p: any; h?: number }) {
   const [bad, setBad] = useState(false);
   if (p.image_url && !bad) {
-     return (
-    <div style={{ ...imgBox, height: h || 85 }}>
-      <img src={p.image_url} alt={p.name} loading="lazy" onError={() => setBad(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-    </div>
-  );
+    return (
+      <div style={{ ...imgBox, height: h }}>
+        <img
+          src={p.image_url}
+          alt={p.name}
+          loading="lazy"
+          onError={() => setBad(true)}
+          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+        />
+      </div>
+    );
   }
   return (
-    <div style={{ ...imgBox, height: h || 85 }}>
+    <div style={{ ...imgBox, height: h }}>
       <div style={{ color: "#f5b301", fontSize: 7.5, fontWeight: 700, lineHeight: 1.2 }}>{p.cat}</div>
       <div style={{ color: "#aaa", fontSize: 7.5, lineHeight: 1.2 }}>📷 Photo Coming Soon</div>
     </div>
   );
 }
-// Big photo in the product detail popup
 function BigPhoto({ url }: { url: string }) {
   const [bad, setBad] = useState(false);
   if (url && !bad) return <img src={url} alt="Product" onError={() => setBad(true)} style={{ width: "100%", maxHeight: 240, objectFit: "contain", borderRadius: 8, marginTop: 8, display: "block" }} />;
@@ -1136,48 +1141,87 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
         ))}
       </div>
       {productsState === "loading" && <p style={{ padding: "12px 12px 0", fontSize: 13, fontWeight: 700 }}>Loading products...</p>}
-      {productsState === "error" && <div style={{ margin: "12px 12px 0", background: "#3a0d0d", color: "#ff9b9b", borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 700 }}>{"Could not load products: " + productsErr}<div><button onClick={loadProducts} style={{ marginTop: 8, background: "#f5b301", color: "#000", border: 0, borderRadius: 20, padding: "8px 14px", fontSize: 12, fontWeight: 800 }}>Try again</button></div></div>}
-      {productsState === "ok" && visibleProducts.length === 0 && <p style={{ padding: "12px 12px 0", fontSize: 13, fontWeight: 700 }}>{search.trim() ? 'No products found for "' + search.trim() + '"' : "No products in the shop yet."}</p>}
-      {visibleProducts.length > 0 && <div key={visibleProducts.map((p) => p.id).join(",")}><Slideshow products={visibleProducts} getChoice={getChoice} onOpen={(p: any) => { const ch = getChoice(p); setSelected({ ...p, size: ch.size, color: ch.color }); }} /></div>}
-      <p style={{ padding: "0 12px", fontSize: 12 }}>👇 Tap any product TO SEE details before you buy. {productsState === "ok" ? shopProducts.length : "..."} Products - Grid View</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, padding: 8 }}>
-        {visibleProducts.map((p) => {
-          const ch = getChoice(p);
-          return (
-         <div key={p.id} style={cardBox}>
-  <ProductPhoto p={p} h={140} />
-  <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
-    <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
-    <div style={{ ...priceSt, textAlign: "center", fontWeight: 800 }}>{p.price} • {ch.color}</div>
-    <div style={{ ...descSt, textAlign: "center" }}>{p.desc}</div>
-    <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", width: "100%" }}>
-      <div style={{ display: "flex", gap: 6, justifyContent: "center", width: "100%" }}>
-        <select value={ch.size} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })} style={{ ...selSt, flex: 1, textAlign: "center" }}>{sizesFor(p).map(s => <option key={s} value={s}>{s}</option>)}</select>
-        <select value={ch.color} onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })} style={{ ...selSt, flex: 1, textAlign: "center" }}>{colorsFor(p).map(c => <option key={c} value={c}>{c}</option>)}</select>
-      </div>
-      <button onClick={() => setSelected({ ...p, size: ch.size, color: ch.color })} style={{ ...cardBtn, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 10, padding: "13px 0", fontWeight: 900, fontSize: 15 }}>View & Add to Cart</button>
+{productsState === "error" && (
+  <div style={{ margin: "12px 12px 0", background: "#3a0d0d", color: "#ff9b9b", borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 700 }}>
+    {"Could not load products: " + productsErr}
+    <div>
+      <button onClick={loadProducts} style={{ marginTop: 8, background: "#f5b301", color: "#000", border: 0, borderRadius: 20, padding: "8px 14px", fontSize: 12, fontWeight: 800 }}>Try again</button>
     </div>
   </div>
-</div>
-          );
-        })}
-      </div>
-      {selected && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 50, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-          <div style={{ background: "#fff", color: "#000", width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0", padding: 16 }}>
-            <button onClick={() => setSelected(null)} style={{ background: "#000", color: "#fff", border: 0, borderRadius: 20, padding: "6px 12px", fontSize: 12 }}>← Back to Shop</button>
-            <div style={{ background: "#000", textAlign: "center", padding: 14, borderRadius: 10, marginTop: 10 }}>
-              <div style={{ color: "#f5b301", fontSize: 10, fontWeight: 700 }}>{selected.cat}</div>
-              <div style={{ color: "#fff", fontWeight: 800, fontSize: 16 }}>{selected.name}</div>
-              <BigPhoto url={selected.image_url} />
-            </div>
-            <p style={{ fontWeight: 800, margin: "10px 0 0" }}>{selected.name}</p>
-            <p style={{ color: "#b45309", fontWeight: 800, margin: "4px 0" }}>{selected.price} • Colour: {selected.color} • Size: {selected.size}</p>
-            <p style={{ fontSize: 13, color: "#444" }}>{selected.desc}</p>
-            <button onClick={() => { addToCart(selected); setSelected(null); }} style={{ width: "100%", background: "#f5b301", border: 0, borderRadius: 20, padding: "10px 0", fontWeight: 800, marginTop: 10 }}>Add to Cart - {selected.price}</button>
+)}
+{productsState === "ok" && visibleProducts.length === 0 && (
+  <p style={{ padding: "12px 12px 0", fontSize: 13, fontWeight: 700 }}>
+    {search.trim() ? 'No products found for "' + search.trim() + '"' : "No products in the shop yet."}
+  </p>
+)}
+{visibleProducts.length > 0 && (
+  <div key={visibleProducts.map((p) => p.id).join(",")}>
+    <Slideshow
+      products={visibleProducts}
+      getChoice={getChoice}
+      onOpen={(p: any) => { const ch = getChoice(p); setSelected({ ...p, size: ch.size, color: ch.color }); }}
+    />
+  </div>
+)}
+<p style={{ padding: "0 12px", fontSize: 12 }}>
+  👇 Tap any product TO SEE details before you buy. {productsState === "ok" ? shopProducts.length : "..."} Products - Grid View
+</p>
+
+<div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, padding: 8 }}>
+  {visibleProducts.map((p) => {
+    const ch = getChoice(p);
+    return (
+      <div key={p.id} style={cardBox}>
+        <ProductPhoto p={p} h={140} />
+        <div style={{ ...bodyBox, display: "flex", flexDirection: "column", justifyContent: "flex-start", alignItems: "center", textAlign: "center", gap: 4, padding: "6px 6px 8px" }}>
+          <div style={{ ...nameSt, textAlign: "center", fontSize: 12, fontWeight: 800, lineHeight: 1.2 }}>{p.name}</div>
+          <div style={{ ...priceSt, textAlign: "center", fontSize: 11, fontWeight: 800, lineHeight: 1.2 }}>{p.price} • {ch.color}</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%" }}>
+            <select
+              value={ch.size}
+              onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })}
+              style={{ ...selSt, width: "100%", textAlign: "center" }}
+            >
+              {sizesFor(p).map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <select
+              value={ch.color}
+              onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })}
+              style={{ ...selSt, width: "100%", textAlign: "center" }}
+            >
+              {colorsFor(p).map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <button
+              onClick={() => setSelected({ ...p, size: ch.size, color: ch.color })}
+              style={{ ...cardBtn, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 8, padding: "8px 0", fontWeight: 900, fontSize: 11 }}
+            >
+              View & Add
+            </button>
           </div>
         </div>
-      )}
+      </div>
+    );
+  })}
+</div>
+
+{selected && (
+  <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 50, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+    <div style={{ background: "#fff", color: "#000", width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0", padding: 16 }}>
+      <button onClick={() => setSelected(null)} style={{ background: "#000", color: "#fff", border: 0, borderRadius: 20, padding: "6px 12px", fontSize: 12 }}>← Back to Shop</button>
+      <div style={{ background: "#000", textAlign: "center", padding: 14, borderRadius: 10, marginTop: 10 }}>
+        <div style={{ color: "#f5b301", fontSize: 10, fontWeight: 700 }}>{selected.cat}</div>
+        <div style={{ color: "#fff", fontWeight: 800, fontSize: 16 }}>{selected.name}</div>
+        <BigPhoto url={selected.image_url} />
+      </div>
+      <p style={{ fontWeight: 800, margin: "10px 0 0" }}>{selected.name}</p>
+      <p style={{ color: "#b45309", fontWeight: 800, margin: "4px 0" }}>{selected.price} • Colour: {selected.color} • Size: {selected.size}</p>
+      <p style={{ fontSize: 13, color: "#444" }}>{selected.desc}</p>
+      <button onClick={() => { addToCart(selected); setSelected(null); }} style={{ width: "100%", background: "#f5b301", border: 0, borderRadius: 20, padding: "10px 0", fontWeight: 800, marginTop: 10 }}>
+        Add to Cart - {selected.price}
+      </button>
+    </div>
+  </div>
+)}
       {panel === "cart" && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
           <div style={{ background: "#000", color: "#fff", width: "100%", maxWidth: 480, maxHeight: "92vh", overflowY: "auto", borderRadius: "16px 16px 0 0", padding: 16 }}>
