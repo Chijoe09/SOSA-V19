@@ -189,6 +189,10 @@ function BigPhoto({ url }: { url: string }) {
 }
 
 // Home-page product slideshow: auto-slides every 3s, swipe, dots, pause on touch, tap = open that product
+const boldSel: any = {
+  width: "100%", textAlign: "center", fontSize: 13, fontWeight: 900, color: "#000",
+  background: "#fff", border: "2px solid #000", borderRadius: 8, padding: "10px 4px", height: 38,
+};
 function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice: (p: any) => any; onOpen: (p: any) => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const idxRef = useRef(0);
@@ -252,26 +256,25 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
         style={{ position: "relative", display: "flex", gap: 6, overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none", overscrollBehaviorX: "contain" } as any}
       >
         {spacer}
-        {products.map((p, i) => {
-          const ch = getChoice(p);
-          return (
-           <div key={p.id} data-slide="1" onClick={() => onOpen(p)} style={{ ...cardBox, flex: "0 0 calc((100% - 12px) / 3)", scrollSnapAlign: "center", cursor: "pointer", opacity: i === active ? 1 : 0.8 }}>
-  <ProductPhoto p={p} />
-  <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
-    <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
-    <div style={{ ...priceSt, textAlign: "center", fontWeight: 800 }}>{p.price} • {ch.color}</div>
-    <div style={{ ...descSt, textAlign: "center" }}>{p.desc}</div>
-    <div style={{ marginTop: 0, display: "flex", flexDirection: "column", gap: 6, alignItems: "center", width: "100%" }}>
-      <div style={{ display: "flex", gap: 6, justifyContent: "center", width: "100%" }}>
-<div style={{ ...selSt, flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>{ch.size}</div>
-<div style={{ ...selSt, flex: 1, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>{ch.color}</div>
+       {products.map((p, i) => {
+  const ch = getChoice(p);
+  const open = () => onOpen({ ...p, size: ch.size, color: ch.color });
+  return (
+    <div key={p.id} data-slide="1" onClick={open} style={{ ...cardBox, flex: "0 0 calc((100% - 12px) / 3)", scrollSnapAlign: "center", cursor: "pointer", opacity: i === active ? 1 : 0.8 }}>
+      <ProductPhoto p={p} h={200} />
+      <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
+        <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
+        <div style={{ ...priceSt, textAlign: "center", fontWeight: 800 }}>{p.price} • {ch.color}</div>
+        <button
+          onClick={(e) => { e.stopPropagation(); open(); }}
+          style={{ ...cardBtn, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 10, padding: "13px 0", fontWeight: 900, fontSize: 15 }}
+        >
+          View Product
+        </button>
       </div>
-      <button onClick={(e) => { e.stopPropagation(); onOpen(p); }} style={{ ...cardBtn, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 10, padding: "13px 0", fontWeight: 900, fontSize: 15 }}>View & Add to Cart</button>
     </div>
-  </div>
-</div>
-          );
-        })}
+  );
+})}
         {spacer}
       </div>
       <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", marginTop: 2 }}>
@@ -1159,7 +1162,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
     <Slideshow
       products={visibleProducts}
       getChoice={getChoice}
-      onOpen={(p: any) => { const ch = getChoice(p); setSelected({ ...p, size: ch.size, color: ch.color }); }}
+      onOpen={(p) => setSelected(p)}
     />
   </div>
 )}
@@ -1180,14 +1183,14 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
             <select
               value={ch.size}
               onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, size: e.target.value } })}
-              style={{ ...selSt, width: "100%", textAlign: "center" }}
+              style={{ ...selSt, ...boldSel }}
             >
               {sizesFor(p).map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
             <select
               value={ch.color}
               onChange={(e) => setChoices({ ...choices, [p.id]: { ...ch, color: e.target.value } })}
-              style={{ ...selSt, width: "100%", textAlign: "center" }}
+              style={{ ...selSt, ...boldSel }}
             >
               {colorsFor(p).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -1214,8 +1217,16 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
         <BigPhoto url={selected.image_url} />
       </div>
       <p style={{ fontWeight: 800, margin: "10px 0 0" }}>{selected.name}</p>
-      <p style={{ color: "#b45309", fontWeight: 800, margin: "4px 0" }}>{selected.price} • Colour: {selected.color} • Size: {selected.size}</p>
+      <p style={{ color: "#b45309", fontWeight: 800, margin: "4px 0" }}>{selected.price}</p>
       <p style={{ fontSize: 13, color: "#444" }}>{selected.desc}</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+  <select value={selected.size} onChange={(e) => setSelected({ ...selected, size: e.target.value })} style={{ ...selSt, ...boldSel }}>
+    {sizesFor(selected).map((s) => <option key={s} value={s}>{s}</option>)}
+  </select>
+  <select value={selected.color} onChange={(e) => setSelected({ ...selected, color: e.target.value })} style={{ ...selSt, ...boldSel }}>
+    {colorsFor(selected).map((c) => <option key={c} value={c}>{c}</option>)}
+  </select>
+</div>
       <button onClick={() => { addToCart(selected); setSelected(null); }} style={{ width: "100%", background: "#f5b301", border: 0, borderRadius: 20, padding: "10px 0", fontWeight: 800, marginTop: 10 }}>
         Add to Cart - {selected.price}
       </button>
