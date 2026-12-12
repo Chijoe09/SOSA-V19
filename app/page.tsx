@@ -29,7 +29,22 @@ const playNewBeep = () => {
     });
   } catch {}
 };
-
+const playSingleBeep = () => {
+  try {
+    const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+    const ctx = new AC();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880;
+    o.type = "sine";
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.start(t); o.stop(t + 0.13);
+  } catch {}
+};
 // ===== SOSA SETTINGS - change links here, in one easy place =====
 // CHANGE SOSA WHATSAPP HERE
 const SOSA_WHATSAPP = "https://wa.me/2348087259800";
@@ -881,6 +896,7 @@ if (stockMsg) { setPayStatus("⚠ " + stockMsg + ". Remove it from your cart, th
           const done = await fetch("/api/pi/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid }) }).catch(() => null);
           if (!done || !done.ok) { setPayStatus("⚠️ Payment sent but server completion failed (check PI_API_KEY in Vercel). Do NOT pay again - logout and login to Complete it."); endPaying(); return; }
           saveOrder("PAID", txid, orderCode, paymentId); // cart is cleared ONLY here, after success
+         playNewBeep();
           endPaying();
         },
         onCancel: () => { setPayStatus("❌ Payment cancelled. No Test Pi taken. Your cart is still saved."); endPaying(); },
