@@ -11,10 +11,10 @@ const newBadgeStyle: any = {
   fontSize: '12px', padding: '3px 8px', borderRadius: '20px',
   zIndex: 5, animation: 'sosaBlink 1s infinite'
 };
-const playNewBeep = () => {
+const playNewBeep = async () => {
   try {
     const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
-    const ctx = new AC();
+    try { await ctx.resume(); } catch {}
     [0, 0.15].forEach((delay, i) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
