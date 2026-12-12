@@ -476,6 +476,16 @@ useEffect(() => {
 }, []);
 
     // ===== Shop products: read from Supabase via /api/products =====
+  const isNewProduct = (p) => {
+  if (!p || !p.createdAt) return false;
+  return Date.now() - new Date(p.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000;
+};
+const newBadgeStyle = {
+  position: 'absolute', top: '8px', left: '8px',
+  background: '#FFD700', color: '#000', fontWeight: '800',
+  fontSize: '12px', padding: '3px 8px', borderRadius: '20px',
+  zIndex: 5, animation: 'sosaBlink 1s infinite'
+};
   const [shopProducts, setShopProducts] = useState<any[]>([]);
   const [productsState, setProductsState] = useState<"loading" | "ok" | "error">("loading");
   const [productsErr, setProductsErr] = useState("");
