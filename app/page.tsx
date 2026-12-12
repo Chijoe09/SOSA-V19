@@ -543,6 +543,7 @@ useEffect(() => {
           const st = String(found.status || "").toUpperCase();
           if ((st === "SENT" || st === "DELIVERED" || st === "PAID") && o.status !== st) {
             changed = true;
+           if (s === "SENT" || s === "SHIPPED" || s === "SENT/SHIPPED") playSingleBeep();
             return { ...o, status: st };
           }
           return o;
