@@ -899,7 +899,8 @@ if (stockMsg) { setPayStatus("⚠ " + stockMsg + ". Remove it from your cart, th
           const done = await fetch("/api/pi/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentId, txid }) }).catch(() => null);
           if (!done || !done.ok) { setPayStatus("⚠️ Payment sent but server completion failed (check PI_API_KEY in Vercel). Do NOT pay again - logout and login to Complete it."); endPaying(); return; }
           saveOrder("PAID", txid, orderCode, paymentId); // cart is cleared ONLY here, after success
-         playNewBeep();
+         try { navigator.vibrate?.([200, 100, 200]); } catch {}
+playSingleBeep(); setTimeout(() => playSingleBeep(), 400);
           endPaying();
         },
         onCancel: () => { setPayStatus("❌ Payment cancelled. No Test Pi taken. Your cart is still saved."); endPaying(); },
