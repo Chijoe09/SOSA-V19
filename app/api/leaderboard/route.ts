@@ -51,6 +51,21 @@ async function addPurchasePoints(username: string, totalPi: number, orderCode: s
   }
 }
 
+export async function GET() {
+  try {
+    const res = await redis("ZREVRANGE", "sosa:leaderboard", "0", "-1", "WITHSCORES");
+    const arr: any[] = Array.isArray(res) ? res : [];
+    const board: { user: string; pts: number }[] = [];
+    for (let i = 0; i < arr.length; i += 2) {
+      const user = String(arr[i] || "");
+      const pts = Number(arr[i + 1]) || 0;
+      if (user) board.push({ user, pts });
+    }
+    return NextResponse.json(board);
+  } catch {
+    return NextResponse.json([]);
+  }
+}
 export async function POST(req: Request) {
   try {
     const b: any = await req.json().catch(() => ({}));
