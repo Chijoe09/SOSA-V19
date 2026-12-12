@@ -53,7 +53,7 @@ async function addPurchasePoints(username: string, totalPi: number, orderCode: s
 
 export async function GET() {
   try {
-    const res = await redis("ZREVRANGE", "sosa:leaderboard", "0", "-1", "WITHSCORES");
+    const res = await redis(["ZREVRANGE", "sosa:leaderboard", "0", "-1", "WITHSCORES"]);
     const arr: any[] = Array.isArray(res) ? res : [];
     const board: { user: string; pts: number }[] = [];
     for (let i = 0; i < arr.length; i += 2) {
