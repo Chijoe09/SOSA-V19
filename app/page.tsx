@@ -261,6 +261,7 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
   const open = () => onOpen({ ...p, size: ch.size, color: ch.color });
   return (
     <div key={p.id} data-slide="1" onClick={open} style={{ ...cardBox, flex: "0 0 calc((100% - 12px) / 3)", scrollSnapAlign: "center", cursor: "pointer", opacity: i === active ? 1 : 0.8 }}>
+      {isNewProduct(p) && <div style={newBadgeStyle}>⭐ NEW</div>}
       <ProductPhoto p={p} h={200} />
       <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
         <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
@@ -1181,11 +1182,13 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
   👇 Tap any product TO SEE details before you buy. {productsState === "ok" ? shopProducts.length : "..."} Products - Grid View
 </p>
 
+      <style>{`@keyframes sosaBlink { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.1); } }`}</style>
 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, padding: 8 }}>
   {visibleProducts.map((p) => {
     const ch = getChoice(p);
     return (
       <div key={p.id} style={cardBox}>
+        {isNewProduct(p) && <div style={newBadgeStyle}>⭐ NEW</div>}
         <ProductPhoto p={p} h={140} />
         <div style={{ ...bodyBox, display: "flex", flexDirection: "column", justifyContent: "flex-start", alignItems: "center", textAlign: "center", gap: 4, padding: "6px 6px 8px" }}>
           <div style={{ ...nameSt, textAlign: "center", fontSize: 12, fontWeight: 800, lineHeight: 1.2 }}>{p.name}</div>
