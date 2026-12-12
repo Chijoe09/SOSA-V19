@@ -14,7 +14,8 @@ const newBadgeStyle: any = {
 const playNewBeep = async () => {
   try {
     const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
-    try { await ctx.resume(); } catch {}
+   const ctx = new AC();
+try { await ctx.resume(); } catch {}
     [0, 0.15].forEach((delay, i) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
