@@ -29,10 +29,11 @@ const playNewBeep = async () => {
     });
   } catch {}
 };
-const playSingleBeep = () => {
+const playSingleBeep = async () => {
   try {
     const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
     const ctx = new AC();
+   try { await ctx.resume(); } catch {}
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.connect(g); g.connect(ctx.destination);
