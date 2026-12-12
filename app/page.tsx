@@ -477,8 +477,9 @@ useEffect(() => {
 
     // ===== Shop products: read from Supabase via /api/products =====
   const isNewProduct = (p) => {
-  if (!p || !p.createdAt) return false;
-  return Date.now() - new Date(p.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000;
+   const d = p?.createdAt || p?.created_at;
+  if (!d) return false;
+  return Date.now() - new Date(d).getTime() < 7 * 24 * 60 * 60 * 1000;
 };
 const newBadgeStyle = {
   position: 'absolute', top: '8px', left: '8px',
