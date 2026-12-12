@@ -11,6 +11,24 @@ const newBadgeStyle: any = {
   fontSize: '12px', padding: '3px 8px', borderRadius: '20px',
   zIndex: 5, animation: 'sosaBlink 1s infinite'
 };
+const playNewBeep = () => {
+  try {
+    const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+    const ctx = new AC();
+    [0, 0.15].forEach((delay, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = i === 0 ? 880 : 1320;
+      o.type = "sine";
+      const t = ctx.currentTime + delay;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.start(t); o.stop(t + 0.13);
+    });
+  } catch {}
+};
 
 // ===== SOSA SETTINGS - change links here, in one easy place =====
 // CHANGE SOSA WHATSAPP HERE
@@ -579,7 +597,7 @@ function normalizeProduct(r: any) {
   // ===== Welcome banner: once, auto-closes after 6 seconds with a countdown =====
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [welcomeLeft, setWelcomeLeft] = useState(6);
-  const closeWelcome = () => { setWelcomeOpen(false); try { localStorage.setItem("sosa-welcome-seen", "true"); } catch {} };
+  const closeWelcome = () => { setWelcomeOpen(false); try { localStorage.setItem("sosa-welcome-seen", "true"); } catch {} if (shopProducts.some((p: any) => isNewProduct(p))) playNewBeep(); };
   useEffect(() => {
     if (!user || !ready) return; // starts when the shop is on screen
     try { if (localStorage.getItem("sosa-welcome-seen") === "true") return; } catch {}
