@@ -22,6 +22,7 @@ export async function GET() {
 
     const products = (Array.isArray(data) ? data : []).map((p: any) => ({
       id: p.id,
+      created_at: p.created_at,
       name: p.name,
       price: p.price,
       category: p.category,
