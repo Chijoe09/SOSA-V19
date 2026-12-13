@@ -1,5 +1,70 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+// --- NEW SEARCH + CATEGORY SYSTEM ---
+const CATEGORY_MAP: Record<string, string> = {
+  "Heel": "Heel Shoes",
+  "Flat": "Flat Shoes",
+  "Palm Slide": "Sandals",
+  "Bag": "Hand Bags",
+  "Hand Bag": "Hand Bags",
+  "Native": "Native Wears",
+};
+
+const MAIN_CATEGORIES = [
+  "All", "Hand Bags", "Bags", "Flat Shoes", "Heel Shoes", "Trainers", "Sandals",
+  "Jeans", "Shirts", "Suits", "Native Wears", "Singlets", "Boxers", "Belts", "Caps", "Sports Wears", "NEW"
+];
+
+const SHOE_CATEGORIES = ["Flat Shoes", "Heel Shoes", "Trainers", "Sandals"];
+const BAG_CATEGORIES = ["Hand Bags", "Bags"];
+
+const SYNONYMS: Record<string, string[]> = {
+  "hand bag": ["hand bags", "handbag", "bag", "purse"],
+  "handbag": ["hand bags", "bag"],
+  "bag": ["hand bags", "bags", "school bag", "travel bag"],
+  "shoe": ["shoes", "flat shoes", "heel shoes", "trainers", "sandals"],
+  "shoes": ["flat shoes", "heel shoes", "trainers", "sandals"],
+  "heel": ["heel shoes", "heels"],
+  "heels": ["heel shoes"],
+  "flat": ["flat shoes"],
+  "trainer": ["trainers", "sneakers"],
+  "sneaker": ["trainers"],
+  "sandal": ["sandals", "slippers", "palm slide"],
+  "native": ["native wears", "native wear", "agbada", "senator"],
+  "jean": ["jeans"],
+  "shirt": ["shirts"],
+  "suit": ["suits"],
+  "singlet": ["singlets"],
+  "boxer": ["boxers"],
+  "belt": ["belts"],
+  "cap": ["caps"],
+  "sport": ["sports wears"],
+};
+
+function getCategory(p: any) {
+  const raw = String(p.category || "Hand Bags");
+  return CATEGORY_MAP[raw] || raw;
+}
+
+function getGender(p: any) {
+  const text = `${p.name} ${p.description} ${p.category}`.toLowerCase();
+  if (text.includes("female") || text.includes("ladies") || text.includes("women")) return "Female";
+  if (text.includes("male") || text.includes("men") || text.includes("gent")) return "Male";
+  if (text.includes("laptop")) return "Laptop";
+  if (text.includes("school")) return "School";
+  if (text.includes("travel")) return "Travel";
+  return "";
+}
+
+function matchesSearch(p: any, q: string) {
+  if (!q) return true;
+  const query = q.toLowerCase().trim();
+  const hay = `${p.name} ${getCategory(p)} ${getGender(p)} ${p.description || ""}`.toLowerCase();
+  if (hay.includes(query)) return true;
+  // synonyms: "hand bag" -> also match "hand bags", "bag"
+  const syns = SYNONYMS[query] || [];
+  return syns.some(s => hay.includes(s));
+}
  const isNewProduct = (p) => {
    const d = p?.createdAt || p?.created_at;
   if (!d) return false;
