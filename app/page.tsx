@@ -208,9 +208,11 @@ const cardBtn: any = { flex: 1, minWidth: 0, height: 36, border: 0, borderRadius
 // Card photo: the real image_url, otherwise "Photo Coming Soon"
 function ProductPhoto({ p, h = 85 }: { p: any; h?: number }) {
   const [bad, setBad] = useState(false);
+ const isNew = p.created_at && (Date.now() - new Date(p.created_at).getTime() < 7 * 24 * 60 * 60 * 1000);
   if (p.image_url && !bad) {
     return (
       <div style={{ ...imgBox, height: h }}>
+       {isNew && <span style={{ position: "absolute", top: 8, left: 8, background: "#FFD700", color: "#000", fontSize: 11, fontWeight: 800, padding: "2px 7px", borderRadius: 10, zIndex: 2 }}>⭐ NEW</span>}
         <img
           src={p.image_url}
           alt={p.name}
