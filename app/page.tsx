@@ -211,7 +211,7 @@ function ProductPhoto({ p, h = 85 }: { p: any; h?: number }) {
  const isNew = p.created_at && (Date.now() - new Date(p.created_at).getTime() < 7 * 24 * 60 * 60 * 1000);
   if (p.image_url && !bad) {
     return (
-      <div style={{ ...imgBox, height: h }}>
+      <div style={{ ...imgBox, height: h, position: "relative", overflow: "hidden" }}>
        {isNew && <span style={{ position: "absolute", top: 8, left: 8, background: "#FFD700", color: "#000", fontSize: 11, fontWeight: 800, padding: "2px 7px", borderRadius: 10, zIndex: 2 }}>⭐ NEW</span>}
         <img
           src={p.image_url}
