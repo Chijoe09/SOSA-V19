@@ -1020,14 +1020,27 @@ playSingleBeep(); setTimeout(() => playSingleBeep(), 400);
     );
   }
 
-  // Search + category filter (used by slideshow AND grid)
-  const catWords: any = { Heel: "heel", Flat: "flat", "Palm Slide": "slide", Bag: "bag" };
-  const q = search.trim().toLowerCase();
-  const visibleProducts = shopProducts.filter((p) => {
-    const catOk = category === "All" || (p.name + " " + p.cat).toLowerCase().includes(catWords[category]);
-    const hay = (p.name + " " + p.cat + " " + p.color + " " + p.desc).toLowerCase();
-    return catOk && (!q || hay.includes(q));
-  });
+  // Search + category filter (used by slideshow AND grid) - NEW SYSTEM
+const [selectedGender, setSelectedGender] = useState("All");
+
+const visibleProducts = shopProducts.filter((p) => {
+  const cat = getCategory(p);
+
+  // 1. Category - uses your existing `category` state
+  if (category === "NEW") {
+    if (!isNewProduct(p)) return false;
+  } else if (category !== "All" && cat !== category) {
+    return false;
+  }
+
+  // 2. Gender / Type - Male / Female / Laptop / School / Travel
+  if (selectedGender !== "All" && getGender(p) !== selectedGender) return false;
+
+  // 3. Search - with synonyms, uses your existing `search` state
+  if (!matchesSearch(p, search)) return false;
+
+  return true;
+});
 
 // Leadership Board + header points: ONE source (server board). Local points can only fill in if the server has less.
 const boardAll: any[] = buildBoard(sharedBoard, user, myPoints);
@@ -1258,11 +1271,26 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
         <button id="tour-orders" onClick={() => setPanel("orders")} style={btnStyle}>My Orders</button>
       </div>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products..." id="tour-search" style={{ display: "block", width: "calc(100% - 16px)", boxSizing: "border-box", margin: "8px 8px 0", height: 34, padding: "0 12px", borderRadius: 20, border: "none", fontSize: 13, background: "#fff", color: "#000" }} />
-      <div id="tour-cats" style={{ display: "flex", gap: 6, padding: "6px 8px 0", overflowX: "auto" }}>
-        {["All", "Heel", "Flat", "Palm Slide", "Bag"].map((c) => (
-          <button key={c} onClick={() => setCategory(c)} style={{ flexShrink: 0, border: 0, borderRadius: 20, padding: "4px 11px", fontSize: 11, fontWeight: 700, background: category === c ? "#f5b301" : (dark ? "#222" : "#ddd"), color: category === c ? "#000" : mainText }}>{c}</button>
-        ))}
-      </div>
+     <div id="tour-cats" style={{ display: "flex", gap: 6, padding: "6px 8px 0", overflowX: "auto" }}>
+  {MAIN_CATEGORIES.map((c) => (
+    <button key={c} onClick={() => { setCategory(c); setSelectedGender("All"); }}
+      style={{ padding: "8px 14px", borderRadius: "999px", whiteSpace: "nowrap", border: "none", cursor: "pointer", background: category === c ? "#000" : "#eee", color: category === c ? "#fff" : "#000" }}>
+      {c}
+    </button>
+  ))}
+</div>
+
+{/* ROW 2 - GENDER / TYPE */}
+{category !== "All" && category !== "NEW" && (
+  <div style={{ display: "flex", gap: 6, padding: "6px 8px 0", overflowX: "auto" }}>
+    {["All", "Male", "Female", "Laptop", "School", "Travel"].map((g) => (
+      <button key={g} onClick={() => setSelectedGender(g)}
+        style={{ padding: "8px 14px", borderRadius: "999px", whiteSpace: "nowrap", border: "none", cursor: "pointer", background: selectedGender === g ? "#FFD700" : "#eee", color: "#000" }}>
+        {g === "All" ? "All Types" : g}
+      </button>
+    ))}
+  </div>
+)}
       {productsState === "loading" && <p style={{ padding: "12px 12px 0", fontSize: 13, fontWeight: 700 }}>Loading products...</p>}
 {productsState === "error" && (
   <div style={{ margin: "12px 12px 0", background: "#3a0d0d", color: "#ff9b9b", borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 700 }}>
