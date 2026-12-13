@@ -208,7 +208,7 @@ const cardBtn: any = { flex: 1, minWidth: 0, height: 36, border: 0, borderRadius
 // Card photo: the real image_url, otherwise "Photo Coming Soon"
 function ProductPhoto({ p, h = 85 }: { p: any; h?: number }) {
   const [bad, setBad] = useState(false);
- const isNew = !!p.created_at;
+ const isNew = !!p.created_at && (Date.now() - new Date(p.created_at).getTime() < 7 * 24 * 60 * 60 * 1000);
   if (p.image_url && !bad) {
     return (
       <div style={{ ...imgBox, height: h, position: "relative", overflow: "hidden" }}>
@@ -573,6 +573,7 @@ function normalizeProduct(r: any) {
     sizes: realSizes.map(String),
     image_url: String(r.image_url || r.image || ""),
     description: String(r.description || ""),
+   created_at: r.created_at,
   }
 }
 
