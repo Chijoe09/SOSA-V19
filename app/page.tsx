@@ -1021,8 +1021,8 @@ playSingleBeep(); setTimeout(() => playSingleBeep(), 400);
   }
 
   // Search + category filter (used by slideshow AND grid) - NEW SYSTEM
-const [selectedGender, setSelectedGender] = useState("All");
-
+const selectedGender = "All";
+const setSelectedGender = (_: any) => {};
 const visibleProducts = shopProducts.filter((p) => {
   const cat = getCategory(p);
 
