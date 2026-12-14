@@ -5,18 +5,18 @@ const CATEGORY_MAP: Record<string, string> = {
   "Heel": "Heel Shoes",
   "Flat": "Flat Shoes",
   "Palm Slide": "Sandals",
-  "Bag": "Hand Bags",
-  "Hand Bag": "Hand Bags",
+  "Bag": "Bags",
+  "Hand Bag": "Bags",
   "Native": "Native Wears",
 };
 
 const MAIN_CATEGORIES = [
-  "All", "Hand Bags", "Bags", "Flat Shoes", "Heel Shoes", "Trainers", "Sandals",
+  "All", "Bags", "Flat Shoes", "Heel Shoes", "Trainers", "Sandals",
   "Jeans", "Shirts", "Suits", "Native Wears", "Singlets", "Boxers", "Belts", "Caps", "Sports Wears", "NEW"
 ];
 
 const SHOE_CATEGORIES = ["Flat Shoes", "Heel Shoes", "Trainers", "Sandals"];
-const BAG_CATEGORIES = ["Hand Bags", "Bags"];
+const BAG_CATEGORIES = ["Bags"];
 
 const SYNONYMS: Record<string, string[]> = {
   "hand bag": ["hand bags", "handbag", "bag", "purse"],
@@ -1028,7 +1028,7 @@ const visibleProducts = shopProducts.filter((p) => {
   // 1. Category - uses your existing `category` state
   if (category === "NEW") {
     if (!isNewProduct(p)) return false;
-  } else if (category !== "All" && cat !== category) {
+  } else if (category !== "All" && cat !== category && !(category === "Bags" && cat === "Hand Bags")) {
     return false;
   }
 
