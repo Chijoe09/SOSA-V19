@@ -1041,7 +1041,7 @@ const visibleProducts = shopProducts.filter((p) => {
   // 1. Category - uses your existing `category` state
   if (category === "NEW") {
     if (!isNewProduct(p)) return false;
-  } else if (category !== "All" && cat.toLowerCase() !== category.toLowerCase() && !(category === "Bags" && cat === "Hand Bags")
+  } else if (category !== "All" && cat.toLowerCase() !== category.toLowerCase() && !(category === "Bags" && cat === "Hand Bags")) {
     return false;
   }
 
