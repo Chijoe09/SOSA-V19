@@ -1020,7 +1020,20 @@ playSingleBeep(); setTimeout(() => playSingleBeep(), 400);
       </div>
     );
   }
-
+const _seen = new Set(MAIN_CATEGORIES.map((c) => c.toLowerCase()));
+const _extra: string[] = [];
+for (const p of shopProducts) {
+  const c = String(getCategory(p) || "").trim();
+  if (c && !_seen.has(c.toLowerCase())) {
+    _seen.add(c.toLowerCase());
+    _extra.push(c);
+  }
+}
+const rowCategories = [
+  ...MAIN_CATEGORIES.filter((c) => c !== "NEW"),
+  ..._extra.sort((a, b) => a.localeCompare(b)),
+  "NEW",
+];
   // Search + category filter (used by slideshow AND grid) - NEW SYSTEM
 const visibleProducts = shopProducts.filter((p) => {
   const cat = getCategory(p);
@@ -1028,7 +1041,7 @@ const visibleProducts = shopProducts.filter((p) => {
   // 1. Category - uses your existing `category` state
   if (category === "NEW") {
     if (!isNewProduct(p)) return false;
-  } else if (category !== "All" && cat !== category && !(category === "Bags" && cat === "Hand Bags")) {
+  } else if (category !== "All" && cat.toLowerCase() !== category.toLowerCase() && !(category === "Bags" && cat === "Hand Bags")
     return false;
   }
 
@@ -1271,7 +1284,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       </div>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products..." id="tour-search" style={{ display: "block", width: "calc(100% - 16px)", boxSizing: "border-box", margin: "8px 8px 0", height: 34, padding: "0 12px", borderRadius: 20, border: "none", fontSize: 13, background: "#fff", color: "#000" }} />
      <div id="tour-cats" style={{ display: "flex", gap: 6, padding: "6px 8px 0", overflowX: "auto" }}>
-  {MAIN_CATEGORIES.map((c) => (
+  {rowCategories.map((c) => (
     <button key={c} onClick={() => { setCategory(c); setSelectedGender("All"); }}
       style={{ padding: "8px 14px", borderRadius: "999px", whiteSpace: "nowrap", border: "none", cursor: "pointer", background: category === c ? "#000" : "#eee", color: category === c ? "#fff" : "#000" }}>
       {c}
