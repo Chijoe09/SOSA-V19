@@ -455,6 +455,7 @@ const myPoints = orders
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   // Pay with Pi guard: blocks double taps while a payment is being prepared/paid
+  const [selectedGender, setSelectedGender] = useState("All");
   const [paying, setPaying] = useState(false);
   const payingRef = useRef(false);
   const payTimerRef = useRef<any>(null);
@@ -1021,8 +1022,6 @@ playSingleBeep(); setTimeout(() => playSingleBeep(), 400);
   }
 
   // Search + category filter (used by slideshow AND grid) - NEW SYSTEM
-const selectedGender = "All";
-const setSelectedGender = (_: any) => {};
 const visibleProducts = shopProducts.filter((p) => {
   const cat = getCategory(p);
 
