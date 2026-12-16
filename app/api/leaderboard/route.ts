@@ -60,7 +60,6 @@ export async function GET() {
   }
   return NextResponse.json(Object.entries(map).map(([name, pts]) => ({ name, pts })));
 }
-}
 export async function POST(req: Request) {
   try {
     const b: any = await req.json().catch(() => ({}));
