@@ -1283,10 +1283,10 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
         <button id="tour-orders" onClick={() => setPanel("orders")} style={btnStyle}>My Orders</button>
       </div>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products..." id="tour-search" style={{ display: "block", width: "calc(100% - 16px)", boxSizing: "border-box", margin: "8px 8px 0", height: 34, padding: "0 12px", borderRadius: 20, border: "none", fontSize: 13, background: "#fff", color: "#000" }} />
-     <div id="tour-cats" style={{ display: "flex", gap: 6, padding: "6px 8px 0", overflowX: "auto" }}>
+     <div id="tour-cats" style={{ display: "flex", gap: 6, padding: "6px 8px 0", overflowX: "auto", flexWrap: "nowrap" }}>
   {rowCategories.map((c) => (
     <button key={c} onClick={() => { setCategory(c); setSelectedGender("All"); }}
-      style={{ padding: "8px 14px", borderRadius: "999px", whiteSpace: "nowrap", border: "none", cursor: "pointer", background: category === c ? "#000" : "#eee", color: category === c ? "#fff" : "#000" }}>
+      style={{ padding: "8px 14px", borderRadius: "999px", whiteSpace: "nowrap", flexShrink: 0, border: "none", cursor: "pointer", background: category === c ? "#000" : "#eee", color: category === c ? "#fff" : "#000" }}>
       {c}
     </button>
   ))}
