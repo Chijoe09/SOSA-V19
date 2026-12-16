@@ -1030,9 +1030,10 @@ for (const p of shopProducts) {
   }
 }
 const rowCategories = [
-  ...MAIN_CATEGORIES.filter((c) => c !== "NEW"),
-  ..._extra.sort((a, b) => a.localeCompare(b)),
+  "All",
   "NEW",
+  ...MAIN_CATEGORIES.filter((c) => c !== "NEW" && c !== "All"),
+  ..._extra.sort((a, b) => a.localeCompare(b)),
 ];
   // Search + category filter (used by slideshow AND grid) - NEW SYSTEM
 const visibleProducts = shopProducts.filter((p) => {
