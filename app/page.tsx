@@ -375,7 +375,6 @@ function Slideshow({ products, getChoice, onOpen }: { products: any[]; getChoice
   const open = () => onOpen({ ...p, size: ch.size, color: ch.color });
   return (
     <div key={p.id} data-slide="1" onClick={open} style={{ ...cardBox, flex: "0 0 calc((100% - 12px) / 3)", scrollSnapAlign: "center", cursor: "pointer", opacity: i === active ? 1 : 0.8 }}>
-      {isNewProduct(p) && <div style={newBadgeStyle}>⭐ NEW</div>}
       <ProductPhoto p={p} h={200} />
       <div style={{ ...bodyBox, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 10px 12px" }}>
         <div style={{ ...nameSt, textAlign: "center", fontSize: 15, fontWeight: 800 }}>{p.name}</div>
@@ -1337,7 +1336,6 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
     const ch = getChoice(p);
     return (
       <div key={p.id} style={cardBox}>
-        {isNewProduct(p) && <div style={newBadgeStyle}>⭐ NEW</div>}
         <ProductPhoto p={p} h={140} />
         <div style={{ ...bodyBox, display: "flex", flexDirection: "column", justifyContent: "flex-start", alignItems: "center", textAlign: "center", gap: 4, padding: "6px 6px 8px" }}>
           <div style={{ ...nameSt, textAlign: "center", fontSize: 12, fontWeight: 800, lineHeight: 1.2 }}>{p.name}</div>
