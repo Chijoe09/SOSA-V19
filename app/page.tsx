@@ -74,7 +74,7 @@ const newBadgeStyle: any = {
   position: 'absolute', top: '8px', left: '8px',
   background: '#FFD700', color: '#000', fontWeight: '800',
   fontSize: '12px', padding: '3px 8px', borderRadius: '20px',
-  zIndex: 5, animation: 'sosaBlink 1s infinite'
+  zIndex: 5,
 };
 const playNewBeep = async () => {
   try {
