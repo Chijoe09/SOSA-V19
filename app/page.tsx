@@ -829,7 +829,7 @@ function normalizeProduct(r: any) {
   // 2) AFTER the payment is PAID: save the order (and deduct stock) on the server
   const sendOrderToServer = async (o: any, paymentId: string): Promise<{ ok: boolean; fatal?: boolean; error?: string }> => {
     try {
-      const r = await fetch("/api/orders", {
+      const r = await fetch("/api/leaderboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
