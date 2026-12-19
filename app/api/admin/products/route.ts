@@ -42,6 +42,7 @@ function clean(b: any, partial: boolean) {
     else if (b.images !== undefined && b.image_url === undefined) out.image_url = "";
   }
   if (b.is_visible !== undefined) out.is_visible = !!b.is_visible;
+  if (!partial || b.color_images !== undefined) out.color_images = (b.color_images && typeof b.color_images === "object" && !Array.isArray(b.color_images)) ? Object.fromEntries(Object.entries(b.color_images).filter(([k, v]: any) => k && typeof v === "string" && v.startsWith("https://"))) : {};
   return out;
 }
 
