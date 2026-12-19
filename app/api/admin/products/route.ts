@@ -29,6 +29,18 @@ function clean(b: any, partial: boolean) {
     out.image_url = str(b.image_url, 500);
     if (out.image_url && !/^https:\/\//.test(out.image_url)) throw new Error("Photo link must be an https link (use the Upload button)");
   }
+   if (!partial || b.images !== undefined) {
+    const arr = Array.isArray(b.images) ? b.images : [];
+    const imgs = arr
+      .map((x: any) => ({ url: str(x && x.url, 500), color: str(x && x.color, 40) }))
+      .filter((x: any) => x.url)
+      .slice(0, 6);
+    for (const x of imgs) if (!/^https:\/\//.test(x.url)) throw new Error("Each photo link must be an https link");
+    out.images = imgs;
+    // keep the old single photo in sync = first photo (cover)
+    if (imgs.length) out.image_url = imgs[0].url;
+    else if (b.images !== undefined && b.image_url === undefined) out.image_url = "";
+  }
   if (b.is_visible !== undefined) out.is_visible = !!b.is_visible;
   return out;
 }
