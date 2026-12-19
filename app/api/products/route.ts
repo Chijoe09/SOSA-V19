@@ -37,6 +37,7 @@ size: p.size ?? p.sizes ?? null,
 colours: p.colours ?? p.colors ?? null,
 colors: p.colors ?? p.colours ?? null,
 color: p.color ?? p.colour ?? null,
+      color_images: p.color_images ?? {},
 colour: p.colour ?? p.color ?? null,
     }));
     return NextResponse.json({ ok: true, products }, { headers: { "Cache-Control": "no-store" } });
