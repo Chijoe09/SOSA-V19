@@ -271,15 +271,16 @@ const selSt: any = { flex: 1, minWidth: 0, height: 22, fontSize: 9, padding: 1, 
 const cardBtn: any = { flex: 1, minWidth: 0, height: 36, border: 0, borderRadius: 6, fontSize: 9, fontWeight: 700, lineHeight: 1.15, padding: 0 };
 
 // Card photo: the real image_url, otherwise "Photo Coming Soon"
-function ProductPhoto({ p, h = 85 }: { p: any; h?: number }) {
+function ProductPhoto({ p, h, src }: { p: any; h: number; src?: string }) {
   const [bad, setBad] = useState(false);
+  const img = src || p.image || p.image_url;
  const isNew = !!p.created_at && (Date.now() - new Date(p.created_at).getTime() < 7 * 24 * 60 * 60 * 1000);
-  if (p.image_url && !bad) {
+  if (img && !bad) {
     return (
       <div style={{ ...imgBox, height: h, position: "relative", overflow: "hidden" }}>
        {isNew && <span style={{ position: "absolute", top: 8, left: 8, background: "#FFD700", color: "#000", fontSize: 11, fontWeight: 800, padding: "2px 7px", borderRadius: 10, zIndex: 2 }}>⭐ NEW</span>}
         <img
-          src={p.image_url}
+          src={img}
           alt={p.name}
           loading="lazy"
           onError={() => setBad(true)}
@@ -636,7 +637,8 @@ function normalizeProduct(r: any) {
     colors: realColors.map(String),
     size: String(realSizes[0] || "One Size"),
     sizes: realSizes.map(String),
-    image_url: String(r.image_url || r.image || ""),
+    image: String(r.image_url || Object.values(r.color_images || {})[0] || ""),
+colorImages: (r.color_images && typeof r.color_images === "object") ? r.color_images : {},
     description: String(r.description || ""),
    created_at: r.created_at,
   }
