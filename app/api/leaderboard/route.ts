@@ -79,6 +79,7 @@ export async function POST(req: Request) {
       name: str(i && i.name, 120),
       size: str(i && i.size, 10),
       color: str(i && i.color, 30),
+      color_image: str(i && i.color_image, 500),
       qty: Math.max(1, Math.floor(num(i && i.qty, 1))),
       price: str(i && i.price, 20),
     }));
