@@ -156,7 +156,7 @@ setUploadingColor("");
 };
   const saveProduct = async () => {
     setFormErr(""); setFormOk("");
-    if (uploading || uploadingColor)) { setFormErr("Wait for the photo to finish uploading."); return; }
+    if (uploading || uploadingColor) { setFormErr("Wait for the photo to finish uploading."); return; }
     if (!name.trim()) { setFormErr("Name is required."); return; }
     if (price.trim() === "" || !Number.isFinite(Number(price)) || Number(price) < 0) { setFormErr("Price must be a number (Pi)."); return; }
     if (stock.trim() === "" || !Number.isFinite(Number(stock)) || Number(stock) < 0) { setFormErr("Stock must be 0 or more."); return; }
