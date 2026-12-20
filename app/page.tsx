@@ -1338,7 +1338,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
     const ch = getChoice(p);
     return (
       <div key={p.id} style={cardBox}>
-        <ProductPhoto p={p} h={140} />
+        <ProductPhoto p={p} h={140} src={p.color_images?.[ch.color]} />
         <div style={{ ...bodyBox, display: "flex", flexDirection: "column", justifyContent: "flex-start", alignItems: "center", textAlign: "center", gap: 4, padding: "6px 6px 8px" }}>
           <div style={{ ...nameSt, textAlign: "center", fontSize: 12, fontWeight: 800, lineHeight: 1.2 }}>{p.name}</div>
           <div style={{ ...priceSt, textAlign: "center", fontSize: 11, fontWeight: 800, lineHeight: 1.2 }}>{p.price} • {ch.color}</div>
@@ -1377,7 +1377,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       <div style={{ background: "#000", textAlign: "center", padding: 14, borderRadius: 10, marginTop: 10 }}>
         <div style={{ color: "#f5b301", fontSize: 10, fontWeight: 700 }}>{selected.cat}</div>
         <div style={{ color: "#fff", fontWeight: 800, fontSize: 16 }}>{selected.name}</div>
-        <BigPhoto url={selected.image_url} />
+        <BigPhoto url={selected.color_images?.[selected.color] || selected.image_url || selected.image || Object.values(selected.color_images || {})[0]} />
       </div>
       <p style={{ fontWeight: 800, margin: "10px 0 0" }}>{selected.name}</p>
       <p style={{ color: "#b45309", fontWeight: 800, margin: "4px 0" }}>{selected.price}</p>
