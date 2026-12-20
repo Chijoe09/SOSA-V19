@@ -639,6 +639,8 @@ function normalizeProduct(r: any) {
     sizes: realSizes.map(String),
     image: String(r.image_url || Object.values(r.color_images || {})[0] || ""),
 colorImages: (r.color_images && typeof r.color_images === "object") ? r.color_images : {},
+          stock: Number(r.stock ?? 0),
+      colorStock: (r.color_stock && typeof r.color_stock === "object") ? r.color_stock : {},
     description: String(r.description || ""),
    created_at: r.created_at,
   }
