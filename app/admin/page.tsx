@@ -283,7 +283,7 @@ setUploadingColor("");
       {products.map((p) => (
         <div key={p.id} style={{ ...card, opacity: p.is_visible ? 1 : 0.6 }}>
           <div style={{ display: "flex", gap: 10 }}>
-            {p.image_url ? <img src={p.image_url} alt={p.name} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, flexShrink: 0 }} /> : <div style={{ width: 64, height: 64, borderRadius: 8, background: "#222", color: "#777", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>No photo</div>}
+            {(p.image_url || Object.values(p.color_images || {})[0]) ? <img src={p.image_url || Object.values(p.color_images || {})[0]} alt={p.name} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, flexShrink: 0 }} /> : <div style={{ width: 64, height: 64, borderRadius: 8, background: "#222", color: "#777", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>No photo</div>}
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 800, wordBreak: "break-word" }}>{p.name}</div>
               <div style={{ fontSize: 13, color: "#f5b301", fontWeight: 700 }}>{pi(p.price)} Pi {p.category ? "• " + p.category : ""}</div>
