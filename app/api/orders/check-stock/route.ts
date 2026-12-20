@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       want.set(id + "|" + color, (want.get(id + "|" + color) || 0) + Math.max(1, Math.floor(num(i && i.qty, 1))));
     }
     if (!want.size) throw new Error("No items");
-    const list = Array.from(new Set(Array.from(want.keys()).map((k) => k.split("|")[0])))
+    const list = Array.from(new Set(Array.from(want.keys()).map((k) => k.split("|")[0]))).join(",")
     const { data } = await sbRest("products?select=id,name,stock,color_stock,is_visible&id=in.(" + encodeURIComponent(list) + ")");
     const have = new Map<string, any>();
     for (const p of Array.isArray(data) ? data : []) have.set(String(p.id), p);
