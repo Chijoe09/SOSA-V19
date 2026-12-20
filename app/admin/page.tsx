@@ -68,6 +68,7 @@ export default function AdminPage() {
   const [sizesText, setSizesText] = useState("")
   const [colorsText, setColorsText] = useState("")
   const [colorImages, setColorImages] = useState<Record<string, string>>({});
+  const [colorStock, setColorStock] = useState<Record<string, string>>({});
 const [uploadingColor, setUploadingColor] = useState("");
 
   const api = async (path: string, init: any = {}) => {
@@ -117,12 +118,13 @@ const [uploadingColor, setUploadingColor] = useState("");
   const logout = () => { try { sessionStorage.removeItem(PW_KEY); } catch {} pwRef.current = ""; setAuthed(false); setPw(""); setSum(null); setProducts([]); setOrders([]); };
 
   // ---------- products ----------
-  const resetForm = () => { setEditId(null); setName(""); setPrice(""); setCategory(""); setDescription(""); setStock(""); setImageUrl(""); setSizesText(""); setColorsText(""); setColorImages({}); setUploadingColor(""); setFormErr(""); };
+  const resetForm = () => { setEditId(null); setName(""); setPrice(""); setCategory(""); setDescription(""); setStock(""); setImageUrl(""); setSizesText(""); setColorsText(""); setColorStock({}); setColorImages({}); setUploadingColor(""); setFormErr(""); };
   const startEdit = (p: any) => {
     setEditId(String(p.id)); setName(p.name || ""); setPrice(String(p.price ?? "")); setCategory(p.category || ""); setDescription(p.description || "");
     setStock(String(p.stock ?? "")); setImageUrl(p.image_url || ""); setFormErr(""); setFormOk("");
     setSizesText(Array.isArray(p.sizes) ? p.sizes.join(",") : (p.size ? String(p.size) : "")); setColorsText(Array.isArray(p.colors) ? p.colors.join(",") : (p.color ? String(p.color) : ""));
     setColorImages(p.color_images && typeof p.color_images === "object" ? p.color_images : {});
+     setColorStock(Object.fromEntries(Object.entries(p.color_stock || {}).map(([k, v]) => [k, String(v)])));
     window.scrollTo({ top: document.getElementById("product-form")?.offsetTop || 0, behavior: "smooth" });
   };
   const onPickPhoto = async (e: any) => {
@@ -162,7 +164,7 @@ setUploadingColor("");
     if (stock.trim() === "" || !Number.isFinite(Number(stock)) || Number(stock) < 0) { setFormErr("Stock must be 0 or more."); return; }
     setSaving(true);
     try {
-      const body: any = { name: name.trim(), price: Number(price), category: category.trim(), description: description.trim(), stock: Math.floor(Number(stock)),sizes: sizesText.split(",").map(s=>s.trim()).filter(Boolean), colors: colorsText.split(",").map(s=>s.trim()).filter(Boolean), image_url: imageUrl , color_images: Object.fromEntries(colorsText.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => colorImages[c]).map((c) => [c, colorImages[c]]))};
+      const body: any = { name: name.trim(), price: Number(price), category: category.trim(), description: description.trim(), stock: Math.floor(Number(stock)),sizes: sizesText.split(",").map(s=>s.trim()).filter(Boolean), colors: colorsText.split(",").map(s=>s.trim()).filter(Boolean), image_url: imageUrl , color_images: Object.fromEntries(colorsText.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => colorImages[c]).map((c) => [c, colorImages[c]])), color_stock: Object.fromEntries(colorsText.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => colorStock[c] !== undefined && colorStock[c] !== "").map((c) => [c, Math.max(0, Math.floor(Number(colorStock[c]) || 0))]))};
       if (editId) await api("/api/admin/products", { method: "PATCH", body: JSON.stringify({ id: editId, ...body }) });
       else await api("/api/admin/products", { method: "POST", body: JSON.stringify(body) });
       setFormOk(editId ? "Changes saved." : "Product added.");
@@ -258,6 +260,7 @@ setUploadingColor("");
         {colorsText.split(",").map((s) => s.trim()).filter(Boolean).map((c) => (
 <div key={c} style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
 <span style={{ fontSize: 13, minWidth: 70 }}>{c}</span>
+  <input value={colorStock[c] || ""} onChange={(e) => setColorStock((prev) => ({ ...prev, [c]: e.target.value }))} placeholder="Qty" inputMode="numeric" style={{ ...input, width: 70, marginTop: 0 }} />
 {colorImages[c] ? <img src={colorImages[c]} alt={c} style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8, border: "1px solid #333" }} /> : <span style={{ fontSize: 12, opacity: 0.6 }}>No photo</span>}
 <label style={{ ...greyBtn, cursor: "pointer" }}>{uploadingColor === c ? "Uploading..." : colorImages[c] ? "Change" : "Add photo"}<input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => onPickColorPhoto(c, e)} /></label>
 {colorImages[c] && <button onClick={() => setColorImages((prev) => { const n = { ...prev }; delete n[c]; return n; })} style={greyBtn}>Remove</button>}
