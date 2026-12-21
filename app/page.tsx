@@ -796,7 +796,6 @@ colorImages: (r.color_images && typeof r.color_images === "object") ? r.color_im
     const ch = getChoice(p);
     const hasColorStock = p.colorStock && Object.keys(p.colorStock).length > 0;
        const avail = hasColorStock ? Number(p.colorStock[ch.color] ?? 0) : Number(p.stock ?? 0);
-    alert("DEBUG color=" + ch.color + " avail=" + avail + " stock=" + p.stock + " colorStock=" + JSON.stringify(p.colorStock));
     if (avail <= 0) { alert("❌ SOLD OUT: " + p.name + " (" + ch.color + ") is finished."); return; }
     const key = p.id + "-" + ch.color + "-" + ch.size;
     const f = cart.find((c) => c.key === key);
