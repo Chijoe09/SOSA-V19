@@ -29,6 +29,7 @@ export async function GET() {
       description: p.description,
       stock: p.stock,
       color_stock: p.color_stock ?? {},
+      variantStock: p.variant_stock,
       image_url: p.image_url,
       images: Array.isArray(p.images) ? p.images : [],
       is_visible: p.is_visible,
