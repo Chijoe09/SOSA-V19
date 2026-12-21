@@ -794,9 +794,10 @@ colorImages: (r.color_images && typeof r.color_images === "object") ? r.color_im
 };
    const addToCart = (p: any) => {
     const ch = getChoice(p);
-    const hasVariantStock = p.variantStock && Object.keys(p.variantStock).length > 0;
+    const vs = p.variantStock || p.variant_stock || {};
+const hasVariantStock = Object.keys(vs).length > 0;
 const hasColorStock = p.colorStock && Object.keys(p.colorStock).length > 0;
-const avail = hasVariantStock ? Number(p.variantStock[ch.color + "|" + ch.size] ?? 0) : hasColorStock ? Number(p.colorStock[ch.color] ?? 0) : Number(p.stock ?? 0);
+const avail = hasVariantStock ? Number(vs[ch.color + "|" + ch.size] ?? 0) : hasColorStock ? Number(p.colorStock[ch.color] ?? 0) : Number(p.stock ?? 0);
     if (avail <= 0) { alert("❌ SOLD OUT: " + p.name + " (" + ch.color + ") is finished."); return; }
     const key = p.id + "-" + ch.color + "-" + ch.size;
     const f = cart.find((c) => c.key === key);
