@@ -792,14 +792,18 @@ colorImages: (r.color_images && typeof r.color_images === "object") ? r.color_im
   const cc = colorsFor(p);
   return { size: ss[0] || "One Size", color: cc[0] || p.color || "Black" };
 };
-  const addToCart = (p: any) => {
+   const addToCart = (p: any) => {
     const ch = getChoice(p);
+    const hasColorStock = p.colorStock && Object.keys(p.colorStock).length > 0;
+    const avail = hasColorStock ? Number(p.colorStock[ch.color] ?? 0) : Number(p.stock ?? 0);
+    if (avail <= 0) { alert("❌ SOLD OUT: " + p.name + " (" + ch.color + ") is finished."); return; }
     const key = p.id + "-" + ch.color + "-" + ch.size;
     const f = cart.find((c) => c.key === key);
+    if (f && f.qty >= avail) { alert("⚠️ Only " + avail + " left for " + p.name + " (" + ch.color + ")."); return; }
     if (f) setCart(cart.map((c) => c.key === key ? { ...c, qty: c.qty + 1 } : c));
     else setCart([...cart, { ...p, key, size: ch.size, color: ch.color, qty: 1 }]);
   };
-  const inc = (key: string) => setCart(cart.map((c) => c.key === key ? { ...c, qty: c.qty + 1 } : c));
+  const inc = (key: string) => { const it = cart.find((c) => c.key === key); if (!it) return; const hasColorStock = it.colorStock && Object.keys(it.colorStock).length > 0; const avail = hasColorStock ? Number(it.colorStock[it.color] ?? 0) : Number(it.stock ?? 0); if (avail > 0 && it.qty >= avail) { alert("⚠️ Only " + avail + " left for " + it.name + " (" + it.color + ")."); return; } setCart(cart.map((c) => c.key === key ? { ...c, qty: c.qty + 1 } : c)); };
   const dec = (key: string) => setCart(cart.map((c) => c.key === key ? { ...c, qty: Math.max(1, c.qty - 1) } : c));
   const removeItem = (key: string) => setCart(cart.filter((c) => c.key !== key));
   const cartCount = cart.reduce((s, c) => s + c.qty, 0);
