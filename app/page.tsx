@@ -826,7 +826,7 @@ colorImages: (r.color_images && typeof r.color_images === "object") ? r.color_im
       const r = await fetch("/api/orders/check-stock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: itemsForServer(cart) }) });
       const j: any = await r.json().catch(() => ({}));
       if (r.ok && j.ok) return "";
-      return (j.error || "Could not check stock") + (j.detail ? ": " + j.detail : "");
+           return ((j.error && /stock/i.test(j.error) ? "🚨 SOLD OUT" : j.error || "Could not check stock")) + (j.detail ? ": " + j.detail : "");
     } catch { return "Could not check stock. Check your connection and try again."; }
   };
 
@@ -944,6 +944,8 @@ useEffect(() => {
       const ready = await waitForPi();
       const Pi = (window as any).Pi;
       if (!ready || !Pi) { setPayStatus("❌ Open this site in Pi Browser to pay with Test Pi (or wait a few seconds for Pi to load, then tap again)."); endPaying(); return; }
+            const earlyStockMsg = await checkStockBeforePay();
+      if (earlyStockMsg) { setPayStatus(earlyStockMsg + " Remove it from your cart, then tap Pay again."); endPaying(); return; }
       setPayStatus("⏳ Opening Pi Test Wallet... Approve in Pi Browser.");
       const auth = await Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
       // IDENTITY CHECK: the Pi account paying must be the logged-in shop user
