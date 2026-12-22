@@ -251,8 +251,12 @@ setUploadingColor("");
       <div style={card}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" style={{ ...input, marginTop: 0 }} />
         <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price (Pi) e.g. 0.05" inputMode="decimal" style={input} />
-        <input value={category} onChange={(e) => setCategory(e.target.value)} list="sosa-cats" placeholder="Category (Heel, Flat, Palm Slide, Bag)" style={input} />
-        <datalist id="sosa-cats"><option value="Heel" /><option value="Flat" /><option value="Palm Slide" /><option value="Bag" /></datalist>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} style={input}>
+  <option value="">Select category</option>
+  {["Flat Shoes","Heel Shoes","Trainers","Sandals","Jeans","Shirts","Suits","Native Wears","Singlets","Boxers","Belts","Caps","Sports Wears","Bags"].map((c) => (
+    <option key={c} value={c}>{c}</option>
+  ))}
+</select>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" rows={3} style={{ ...input, resize: "vertical" }} />
         <input value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Stock (how many)" inputMode="numeric" style={input} />
         <input value={sizesText} onChange={(e)=>setSizesText(e.target.value)} placeholder="Sizes e.g. 38,39,40 or S,M,L" style={input} />
