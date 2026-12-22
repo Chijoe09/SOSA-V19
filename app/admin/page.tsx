@@ -69,6 +69,7 @@ export default function AdminPage() {
   const [colorsText, setColorsText] = useState("")
   const [colorImages, setColorImages] = useState<Record<string, string>>({});
   const [colorStock, setColorStock] = useState<Record<string, string>>({});
+  const [variantStock, setVariantStock] = useState<Record<string, string>>({});
 const [uploadingColor, setUploadingColor] = useState("");
 
   const api = async (path: string, init: any = {}) => {
@@ -118,13 +119,14 @@ const [uploadingColor, setUploadingColor] = useState("");
   const logout = () => { try { sessionStorage.removeItem(PW_KEY); } catch {} pwRef.current = ""; setAuthed(false); setPw(""); setSum(null); setProducts([]); setOrders([]); };
 
   // ---------- products ----------
-  const resetForm = () => { setEditId(null); setName(""); setPrice(""); setCategory(""); setDescription(""); setStock(""); setImageUrl(""); setSizesText(""); setColorsText(""); setColorStock({}); setColorImages({}); setUploadingColor(""); setFormErr(""); };
+  const resetForm = () => { setEditId(null); setName(""); setPrice(""); setCategory(""); setDescription(""); setStock(""); setImageUrl(""); setSizesText(""); setColorsText(""); setColorStock({}); setVariantStock({}); setColorImages({}); setUploadingColor(""); setFormErr(""); };
   const startEdit = (p: any) => {
     setEditId(String(p.id)); setName(p.name || ""); setPrice(String(p.price ?? "")); setCategory(p.category || ""); setDescription(p.description || "");
     setStock(String(p.stock ?? "")); setImageUrl(p.image_url || ""); setFormErr(""); setFormOk("");
     setSizesText(Array.isArray(p.sizes) ? p.sizes.join(",") : (p.size ? String(p.size) : "")); setColorsText(Array.isArray(p.colors) ? p.colors.join(",") : (p.color ? String(p.color) : ""));
     setColorImages(p.color_images && typeof p.color_images === "object" ? p.color_images : {});
      setColorStock(Object.fromEntries(Object.entries(p.color_stock || {}).map(([k, v]) => [k, String(v)])));
+    setVariantStock(Object.fromEntries(Object.entries(p.variant_stock || p.variantStock || {}).map(([k, v]) => [k, String(v)])));
     window.scrollTo({ top: document.getElementById("product-form")?.offsetTop || 0, behavior: "smooth" });
   };
   const onPickPhoto = async (e: any) => {
@@ -164,7 +166,14 @@ setUploadingColor("");
     if (stock.trim() === "" || !Number.isFinite(Number(stock)) || Number(stock) < 0) { setFormErr("Stock must be 0 or more."); return; }
     setSaving(true);
     try {
-      const body: any = { name: name.trim(), price: Number(price), category: category.trim(), description: description.trim(), stock: (Object.values(colorStock).some((v) => v !== "") ? Object.values(colorStock).reduce((a, v) => a + Math.max(0, Math.floor(Number(v) || 0)), 0) : Math.floor(Number(stock))),sizes: sizesText.split(",").map(s=>s.trim()).filter(Boolean), colors: colorsText.split(",").map(s=>s.trim()).filter(Boolean), image_url: imageUrl , color_images: Object.fromEntries(colorsText.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => colorImages[c]).map((c) => [c, colorImages[c]])), color_stock: Object.fromEntries(colorsText.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => colorStock[c] !== undefined && colorStock[c] !== "").map((c) => [c, Math.max(0, Math.floor(Number(colorStock[c]) || 0))]))};
+      const variant_stock: Record<string, number> = {};
+colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
+  sizesText.split(",").map((s) => s.trim()).filter(Boolean).forEach((s) => {
+    const v = variantStock[`${c}|${s}`] ?? variantStock[`${c}|${s.toLowerCase()}`] ?? variantStock[`${c.toLowerCase()}|${s.toLowerCase()}`];
+    if (v !== undefined && v !== "") variant_stock[`${c}|${s}`] = Math.max(0, Math.floor(Number(v) || 0));
+  })
+);
+      const body: any = { name: name.trim(), price: Number(price), category: category.trim(), description: description.trim(), stock: (Object.values(colorStock).some((v) => v !== "") ? Object.values(colorStock).reduce((a, v) => a + Math.max(0, Math.floor(Number(v) || 0)), 0) : Math.floor(Number(stock))),sizes: sizesText.split(",").map(s=>s.trim()).filter(Boolean), colors: colorsText.split(",").map(s=>s.trim()).filter(Boolean), image_url: imageUrl , color_images: Object.fromEntries(colorsText.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => colorImages[c]).map((c) => [c, colorImages[c]])), color_stock: Object.fromEntries(colorsText.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => colorStock[c] !== undefined && colorStock[c] !== "").map((c) => [c, Math.max(0, Math.floor(Number(colorStock[c]) || 0))])), variant_stock};
       if (editId) await api("/api/admin/products", { method: "PATCH", body: JSON.stringify({ id: editId, ...body }) });
       else await api("/api/admin/products", { method: "POST", body: JSON.stringify(body) });
       setFormOk(editId ? "Changes saved." : "Product added.");
@@ -270,6 +279,19 @@ setUploadingColor("");
 {colorImages[c] && <button onClick={() => setColorImages((prev) => { const n = { ...prev }; delete n[c]; return n; })} style={greyBtn}>Remove</button>}
 </div>
 ))}
+        <div style={{ fontSize: 13, marginTop: 10 }}>Size quantity per colour</div>
+{colorsText.split(",").map((s) => s.trim()).filter(Boolean).flatMap((c) =>
+  sizesText.split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
+    const key = `${c}|${s}`;
+    const val = variantStock[key] ?? variantStock[`${c}|${s.toLowerCase()}`] ?? variantStock[`${c.toLowerCase()}|${s.toLowerCase()}`] ?? "";
+    return (
+      <div key={key} style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6 }}>
+        <span style={{ fontSize: 13, minWidth: 120 }}>{c} - {s}</span>
+        <input value={val} onChange={(e) => setVariantStock((prev) => ({ ...prev, [key]: e.target.value }))} placeholder="Qty" inputMode="numeric" style={{ ...input, width: 80, marginTop: 0 }} />
+      </div>
+    );
+  })
+)}
         <input ref={fileRef} type="file" accept="image/*" onChange={onPickPhoto} style={{ display: "none" }} />
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
           <button onClick={() => fileRef.current && fileRef.current.click()} disabled={uploading} style={{ ...yellowBtn, opacity: uploading ? 0.6 : 1 }}>{uploading ? "Uploading photo..." : "Choose Photo / Upload"}</button>
