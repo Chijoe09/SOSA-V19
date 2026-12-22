@@ -44,6 +44,7 @@ function clean(b: any, partial: boolean) {
   if (b.is_visible !== undefined) out.is_visible = !!b.is_visible;
   if (!partial || b.color_images !== undefined) out.color_images = (b.color_images && typeof b.color_images === "object" && !Array.isArray(b.color_images)) ? Object.fromEntries(Object.entries(b.color_images).filter(([k, v]: any) => k && typeof v === "string" && v.startsWith("https://"))) : {};
     if (b.color_stock !== undefined) out.color_stock = (b.color_stock && typeof b.color_stock === "object" && !Array.isArray(b.color_stock)) ? Object.fromEntries(Object.entries(b.color_stock).filter(([k, v]: any) => k).map(([k, v]: any) => [k, Math.max(0, Math.floor(Number(v) || 0))])) : {};
+  if (b.variant_stock !== undefined) out.variant_stock = (b.variant_stock && typeof b.variant_stock === "object" && !Array.isArray(b.variant_stock)) ? Object.fromEntries(Object.entries(b.variant_stock).filter(([k, v]: any) => k).map(([k, v]: any) => [k, Math.max(0, Math.floor(Number(v) || 0))])) : {};
   return out;
 }
 
