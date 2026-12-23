@@ -619,7 +619,28 @@ useEffect(() => {
           }
           return o;
         });
-        return changed ? next : prev;
+              const missing = serverOrders
+        .filter((s: any) => s.order_code && !next.some((o: any) => (o.code || o.order_code || o.orderCode) === s.order_code))
+        .map((s: any) => ({
+          code: s.order_code,
+          order_code: s.order_code,
+          items: Array.isArray(s.items) ? s.items : [],
+          total: Number(s.total_pi || 0),
+          deliveryType: s.delivery_type || "",
+          metadata: {
+            fullName: s.buyer_name || "",
+            phone: s.buyer_phone || "",
+            address: s.buyer_address || "",
+            deliveryType: s.delivery_type || "",
+            items: Array.isArray(s.items) ? s.items : [],
+            orderCode: s.order_code,
+          },
+          date: s.created_at || new Date().toISOString(),
+          status: String(s.status || "PAID").toUpperCase(),
+          txId: s.tx_id || "",
+        }));
+      if (missing.length) changed = true;
+      return changed ? [...missing, ...next] : prev;
       });
     } catch {}
   };
