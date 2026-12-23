@@ -638,6 +638,12 @@ useEffect(() => {
           date: s.created_at || new Date().toISOString(),
           status: String(s.status || "PAID").toUpperCase(),
           txId: s.tx_id || "",
+                    buyer_name: s.buyer_name || "",
+          buyer_phone: s.buyer_phone || "",
+          buyer_address: s.buyer_address || "",
+          name: s.buyer_name || "",
+          phone: s.buyer_phone || "",
+          address: s.buyer_address || "",
         }));
       if (missing.length) changed = true;
       return changed ? [...missing, ...next] : prev;
