@@ -88,6 +88,12 @@ export async function GET(req: Request) {
       total_pi: o.total_pi,
       created_at: o.created_at,
       buyer_username: o.buyer_username,
+            items: o.items,
+      buyer_name: o.buyer_name,
+      buyer_phone: o.buyer_phone,
+      buyer_address: o.buyer_address,
+      delivery_type: o.delivery_type,
+      tx_id: o.tx_id,
     }));
     return NextResponse.json({ ok: true, orders, data: orders });
   } catch (e: any) {
