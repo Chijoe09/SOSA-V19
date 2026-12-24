@@ -642,6 +642,8 @@ useEffect(() => {
           buyer_phone: s.buyer_phone || "",
           buyer_address: s.buyer_address || "",
           name: s.buyer_name || "",
+                    fullName: s.buyer_name || "",
+          buyerName: s.buyer_name || "",
           phone: s.buyer_phone || "",
           address: s.buyer_address || "",
         }));
