@@ -1210,9 +1210,28 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       </div>
     ));
   } else if (popup === "terms") {
-    popupUI = popupBox("Terms", <p style={{ fontSize: 13, lineHeight: 1.6, margin: 0 }}>SOSA Outfits Terms - Payment is in Pi. Goods are reserved only after Pi Payment is confirmed. Saved List orders are NOT reserved.</p>);
+    popupUI = popupBox("Terms", (
+      <div style={{ fontSize: 13, lineHeight: 1.6 }}>
+        <p style={{ margin: "0 0 8px" }}><b>Welcome to SOSA Outfits.</b> By ordering from SOPHISTICATED SAMPLES, you agree to these terms.</p>
+        <p style={{ margin: "0 0 8px" }}><b>Payment:</b> Payment is in Pi. Goods are reserved only after payment is confirmed.</p>
+        <p style={{ margin: "0 0 8px" }}><b>Check before you pay:</b> Please confirm size, colour and product details before payment.</p>
+        <p style={{ margin: "0 0 8px" }}><b>Pickup:</b> Self Pickup is Free at No. 1, ODICHE STREET, COKER Aguda, ORILE, LAGOS.</p>
+        <p style={{ margin: "0 0 8px" }}><b>Delivery:</b> 1-2 days within Lagos, 4-7 days outside Lagos. Delivery fee is shown at checkout.</p>
+        <p style={{ margin: "0 0 8px" }}><b>Exchange:</b> If we send the wrong item, or it arrives damaged, contact us on WhatsApp with your Order Code and a photo, and we will make it right.</p>
+        <p style={{ margin: 0 }}><b>Need help?</b> WhatsApp Us or Email sophisticatedsamples@gmail.com with your Order Code.</p>
+      </div>
+    ));
   } else if (popup === "privacy") {
-    popupUI = popupBox("Privacy", <p style={{ fontSize: 13, lineHeight: 1.6, margin: 0 }}>SOSA Outfits Privacy - We only use your name, phone, and order to deliver your goods. We do not share your data.</p>);
+    popupUI = popupBox("Privacy", (
+      <div style={{ fontSize: 13, lineHeight: 1.6 }}>
+        <p style={{ margin: "0 0 8px" }}><b>Your privacy matters to SOSA.</b></p>
+        <p style={{ margin: "0 0 8px" }}><b>What we collect:</b> Your Pi username, name, phone number, delivery address and order details.</p>
+        <p style={{ margin: "0 0 8px" }}><b>Why we collect it:</b> Only to process your order, deliver your goods, award your points, and contact you about your order.</p>
+        <p style={{ margin: "0 0 8px" }}><b>We do not sell your data.</b> We do not share your phone or address with anyone except the delivery rider handling your order.</p>
+        <p style={{ margin: "0 0 8px" }}><b>Payment safety:</b> Pi payment is handled through Pi. We never ask for your Pi passphrase or password.</p>
+        <p style={{ margin: 0 }}><b>Your choice:</b> To correct or delete your details, Email sophisticatedsamples@gmail.com or WhatsApp Us.</p>
+      </div>
+    ));
   } else if (popup === "share") {
   const refName = (user || "chijoe09").replace("@", "").trim();
   const referralLink = `https://sossa-v19.vercel.app/?ref=${refName}`;
