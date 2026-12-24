@@ -243,7 +243,7 @@ function SosaLogo() {
   );
 }
 
-function Barcode({ code }: { code: string }) {
+function Barcode({ code, deliveryType }: { code: string; deliveryType?: string }) {
   const bars = code.split("").map((ch, i) => ({ w: (ch.charCodeAt(0) % 4) + 1, black: i % 2 === 0 }));
   return (
     <div style={{ background: "#fff", borderRadius: 8, padding: "10px 12px 8px", marginTop: 10 }}>
@@ -254,7 +254,7 @@ function Barcode({ code }: { code: string }) {
         <div style={{ width: 2, height: 48, background: "#000" }} />
       </div>
       <div style={{ textAlign: "center", fontSize: 12, fontWeight: 800, letterSpacing: 2, color: "#000", marginTop: 4 }}>{code}</div>
-      <div style={{ textAlign: "center", fontSize: 10, color: "#555" }}>Show this barcode at pickup - SOSA Outfits</div>
+            <div style={{ textAlign: "center", fontSize: 10, color: "#555" }}>{deliveryType === "delivery" ? "Show this barcode to rider on delivery - SOSA Outfits" : "Show this barcode at pickup - SOSA Outfits"}</div>
     </div>
   );
 }
@@ -1475,7 +1475,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
             {deliveryType === "delivery" && <textarea value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Delivery Address - House No, Street, Area, City, State *" rows={2} style={{ ...inputStyle, resize: "vertical" as any }} />}
             {deliveryType === "pickup" && <p style={{ fontSize: 12, color: "#ccc", marginTop: 10 }}>Pickup at No.1 ODICHE STREET, COKER Aguda, ORILE, LAGOS. No address needed.</p>}
             <p style={{ fontSize: 15, fontWeight: 800, margin: "14px 0" }}>Grand Total: {grandTotal} Pi {deliveryType === "delivery" ? "(incl. delivery - 1-2 days Lagos, 4-7 days outside Lagos)" : "(pickup - free)"}</p>
-            {cart.length > 0 && <Barcode code={orderCode} />}
+            {cart.length > 0 && <Barcode code={orderCode} deliveryType={deliveryType} />}
             {cart.length > 0 && <p style={{ fontSize: 13, fontWeight: 800, margin: "12px 0 0", lineHeight: 1.4 }}>Pay Now = Your goods are secured. Pay Later = Your list is only saved, goods are NOT reserved.</p>}
             {cart.length > 0 && <button onClick={checkout} disabled={paying} style={{ opacity: paying ? 0.6 : 1, width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 20, padding: "12px 0", fontWeight: 800, marginTop: 12 }}>{paying ? "⏳ Preparing payment... please wait, do not tap again" : "Pay with Pi - " + grandTotal + " Pi"}</button>}
             {cart.length > 0 && <button onClick={async () => { if (!fullName.trim() || !phone.trim()) { setPayStatus("❌ Enter Full Name + Phone first."); return; } setPayStatus("⏳ Checking stock..."); const earlyStockMsg = await checkStockBeforePay(); if (earlyStockMsg) { setPayStatus(earlyStockMsg + " Remove it from your cart, then try again."); return; } saveOrder("⏳ PENDING - Saved List Only, NOT Reserved - Pay on Pickup / WhatsApp", "", orderCode); }} style={{ width: "100%", background: "#fff", color: "#000", border: 0, borderRadius: 20, padding: "11px 0", fontWeight: 800, marginTop: 8 }}>Save List for Pickup - Pay When You Come (Not Reserved)</button>}
@@ -1503,7 +1503,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
                 {o.items.map((it: any, j: number) => <div key={j} style={{ fontSize: 12 }}>• {it.name} - {it.color} / {it.size} x {it.qty} - {it.price}</div>)}
                 {o.status && o.status.includes("PENDING") && <div style={{ fontSize: 11, color: "#555", background: "#fff3cd", borderRadius: 6, padding: 6, marginTop: 4, lineHeight: 1.4 }}>This order is NOT reserved. Your shoes are still available for other customers to buy. To secure your goods, pay now. To pay later, come to the shop with this barcode within 24 hours.</div>}
                 {o.txid && <div style={{ fontSize: 11, color: "#555", wordBreak: "break-all" }}>Tx: {o.txid}</div>}
-                <Barcode code={o.code} />
+                <Barcode code={o.code} deliveryType={o.deliveryType} />
               </div>
             ))}
           </div>
