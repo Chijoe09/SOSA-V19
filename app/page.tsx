@@ -1263,7 +1263,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       <div>
         <p style={{ fontSize: 12, color: "#555", margin: "0 0 4px" }}>Enter Phone + Order Code / Barcode (e.g. SOSA-...)</p>
         <input type="tel" inputMode="tel" autoComplete="tel" pattern="[0-9+ ]*" value={trackPhone} onChange={(e) => setTrackPhone(e.target.value)} placeholder="Phone Number used at checkout" style={{ ...inputStyle, border: "1px solid #ccc" }} />
-        <input value={trackCode} onChange={(e) => setTrackCode(e.target.value)} placeholder="Order Code / Barcode e.g. SOSA-1120-203015-7391" style={{ ...inputStyle, border: "1px solid #ccc" }} />
+        <input value={trackCode} onChange={(e) => setTrackCode(e.target.value)} placeholder="Order Code e.g. SOSA-1120-..." style={{ ...inputStyle, border: "1px solid #ccc" }} />
         <button onClick={doTrack} style={{ width: "100%", background: "#f5b301", color: "#000", border: 0, borderRadius: 20, padding: "10px 0", fontWeight: 800, marginTop: 8 }}>Track</button>
         {t === "need" && <p style={{ fontSize: 12, color: "#b00020", fontWeight: 700 }}>Please enter your phone number and the order code.</p>}
         {t && t.error === "none" && <div style={{ fontSize: 12, color: "#b00020", fontWeight: 700, marginTop: 8 }}><p style={{ margin: 0 }}>{"No order found for Phone " + t.phone + " + Code " + t.code + ". Check My Orders for the exact code."}</p>{t.hint ? <p style={{ margin: "4px 0 0" }}>{t.hint}</p> : null}</div>}
