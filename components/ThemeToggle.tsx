@@ -10,7 +10,7 @@ export default function ThemeToggle() {
     try { localStorage.setItem("sosa-theme", next ? "dark" : "light"); } catch {}
   };
   return (
-    <button onClick={toggle} aria-label="Toggle theme" className="rounded-full border border-white/30 px-3 py-1 text-sm text-white">
+    <button onClick={toggle} aria-label="Toggle theme" className="rounded-full bg-black border border-white/30 px-3 py-1 text-sm text-white">
       {dark ? "🌙 Dark" : "☀️ Light"}
     </button>
   );
