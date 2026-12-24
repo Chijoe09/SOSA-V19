@@ -1496,12 +1496,11 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
 <div style={{ display: 'inline-block', padding: '6px 12px', borderRadius: '20px', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', backgroundColor: o.status === 'DELIVERED' ? '#16a34a' : o.status === 'SENT' ? '#facc15' : '#e5e7eb', color: o.status === 'DELIVERED' ? '#fff' : '#000' }}>
 { o.status === "PAID" || o.status === "SENT" || o.status === "DELIVERED" ? o.status : "NEW" }
 </div>
-                <div style={{ fontSize: 11, color: "#777" }}>{o.date}</div>
+                          <div style={{ fontSize: 11, color: "#777" }}>{o.date ? new Date(o.date).toLocaleString("en-US",{day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) : ""}</div>
                 <div style={{ fontSize: 12 }}><b>Name:</b> {o.fullName} • <b>Phone:</b> {o.phone}</div>
                 <div style={{ fontSize: 12 }}><b>{o.deliveryType === "pickup" ? "🏪 Self Pickup (Free)" : "🚚 Delivery"}</b> {o.deliveryType === "delivery" ? "- " + o.address : "- ODICHE STREET, COKER"}</div>
                 <div style={{ fontWeight: 800, fontSize: 13 }}>Grand Total: {o.total} Pi (Subtotal {o.subtotal} + Fee {o.deliveryFee})</div>
                 {o.items.map((it: any, j: number) => <div key={j} style={{ fontSize: 12 }}>• {it.name} - {it.color} / {it.size} x {it.qty} - {it.price}</div>)}
-                <div style={{ fontSize: 12, color: "green", fontWeight: 700, marginTop: 4 }}>{o.status}</div>
                 {o.status && o.status.includes("PENDING") && <div style={{ fontSize: 11, color: "#555", background: "#fff3cd", borderRadius: 6, padding: 6, marginTop: 4, lineHeight: 1.4 }}>This order is NOT reserved. Your shoes are still available for other customers to buy. To secure your goods, pay now. To pay later, come to the shop with this barcode within 24 hours.</div>}
                 {o.txid && <div style={{ fontSize: 11, color: "#555", wordBreak: "break-all" }}>Tx: {o.txid}</div>}
                 <Barcode code={o.code} />
