@@ -11,7 +11,7 @@ export default function ThemeToggle() {
   };
   return (
     <button onClick={toggle} aria-label="Toggle theme" className="rounded-full border border-white/30 px-3 py-1 text-sm text-white">
-      {dark ? "☀ Light" : "☾ Dark"}
+      {dark ? "🌙 Dark" : "☀️ Light"}
     </button>
   );
 }
