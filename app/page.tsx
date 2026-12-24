@@ -1316,7 +1316,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 6, flexShrink: 0 }}>
-          <button onClick={() => setDark(!dark)} style={{ border: "1px solid #fff", borderRadius: 20, padding: "6px 10px", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{dark ? "🌙 Dark" : "☀️ Light"}</button>
+          <button onClick={() => setDark(!dark)} style={{ border: "1px solid #fff", borderRadius: 20, padding: "6px 10px", fontSize: 11, fontWeight: 700, flexShrink: 0, background: "#000", color: "#fff" }}>{dark ? "🌙 Dark" : "☀️ Light"}</button>
           <button id="tour-share" onClick={shareApp} style={{ background: "#f5b301", color: "#000", border: 0, borderRadius: 20, padding: "6px 10px", fontSize: 11, fontWeight: 700 }}>Share App</button>
         </div>
       </div>
