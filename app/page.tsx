@@ -1124,8 +1124,8 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
         <a href={SOSA_MAP} target="_blank" rel="noopener noreferrer" onClick={(e) => { closeMenu(); openExternal(e, SOSA_MAP); }} style={mItem}><span>📍 Sosa Map<span style={mSub}>No. 1, ODICHE STREET, COKER Aguda, ORILE, LAGOS. - Get Directions</span></span></a>
         <a href={SOSA_MAP_OF_PI} target="_blank" rel="noopener noreferrer" onClick={(e) => { closeMenu(); openExternal(e, SOSA_MAP_OF_PI); }} style={mItem}><span>🌍 Map Of Pi<span style={mSub}>sosa.pi/outfits</span></span></a>
 
-        <h3 style={{ fontSize: 15, margin: "18px 0 0", color: "#f5b301" }}>Follow Us</h3>
-        {SOSA_SOCIAL.map((sc) => (
+        <h3 style={{ display: "none", fontSize: 15, margin: "18px 0 0", color: "#f5b301" }}>Follow Us</h3>
+        {false && SOSA_SOCIAL.map((sc) => (
           <a key={sc.name} href={sc.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (sc.url === "#") e.preventDefault(); else closeMenu(); }} style={mItem}>
             <span>{sc.name}</span><span style={{ fontSize: 11, fontWeight: 400, color: "#aaa" }}>{sc.url === "#" ? "Coming Soon" : "Open"}</span>
           </a>
