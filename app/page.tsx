@@ -1203,7 +1203,10 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
   if (popup === "about") {
     popupUI = popupBox("About SOSA", (
       <div style={{ fontSize: 13, lineHeight: 1.6 }}>
-        <p style={{ margin: "0 0 8px" }}>Welcome To SOPHISTICATED SAMPLES, SOSA-outfits - Luxury street general wears, shoes, hand bags, jeans, shirts, natives wears, shopping.</p>
+               <p style={{ margin: "0 0 8px" }}><b>SOPHISTICATED SAMPLES (SOSA) Outfits</b> is a Nigerian fashion house for men and women.</p>
+        <p style={{ margin: "0 0 8px" }}>We specialise in tailoring and sewing of male and female wears, including native wears, shirts, jeans, luxury streetwear and general outfits.</p>
+        <p style={{ margin: "0 0 8px" }}>We also produce all kinds of footwear, and offer customised shoes, handbags, belts and fashion accessories.</p>
+        <p style={{ margin: "0 0 8px" }}>From production to import and export, SOSA is built on quality, comfort and style, now accepting Pi.</p>
         <p style={{ margin: "0 0 8px" }}>Self Pickup (Free): No. 1, ODICHE STREET, COKER Aguda, ORILE, LAGOS.</p>
         <p style={{ margin: 0 }}>Delivery: 0.0001 Pi (1-2 days Lagos, 4-7 days outside Lagos)</p>
         <p style={{ margin: "10px 0 0" }}><a href={SOSA_MAP} target="_blank" rel="noopener noreferrer" onClick={(e) => openExternal(e, SOSA_MAP)} style={{ color: "#b45309", fontWeight: 800 }}>📍 Sosa Map - Get Directions</a></p>
