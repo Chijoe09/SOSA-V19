@@ -1150,8 +1150,8 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
   );
 
   const popupBox = (title: string, body: any) => (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 75, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: "#fff", color: "#000", width: "100%", maxWidth: 380, maxHeight: "88vh", overflowY: "auto", borderRadius: 16, padding: 18, boxSizing: "border-box" }}>
+  <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", zIndex: 75, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overscrollBehavior: "contain" }}>
+      <div style={{ background: "#fff", color: "#000", width: "100%", maxWidth: 380, maxHeight: "88vh", overflowY: "auto", overscrollBehavior: "contain", borderRadius: 16, padding: 18, boxSizing: "border-box" }}>
         <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>{title}</h2>
         {body}
         <button onClick={() => setPopup(null)} style={{ width: "100%", background: "#000", color: "#fff", border: 0, borderRadius: 20, padding: "10px 0", fontWeight: 800, marginTop: 12 }}>Close</button>
