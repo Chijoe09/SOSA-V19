@@ -444,6 +444,10 @@ const myPoints = orders
   // Side menu + popups
   const [menuOpen, setMenuOpen] = useState(false);
   const [popup, setPopup] = useState<string | null>(null);
+    useEffect(() => {
+    document.body.style.overflow = (popup || menuOpen) ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [popup, menuOpen]);
   const [ratings, setRatings] = useState<any>({}); // saved in this browser only: { username: {stars, comment, date} }
   const [rateStars, setRateStars] = useState(0);
   const [rateComment, setRateComment] = useState("");
