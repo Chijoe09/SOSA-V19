@@ -445,9 +445,16 @@ const myPoints = orders
   const [menuOpen, setMenuOpen] = useState(false);
   const [popup, setPopup] = useState<string | null>(null);
     useEffect(() => {
-    document.body.style.overflow = (popup || menuOpen) ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [popup, menuOpen]);
+    if (popup || menuOpen) {
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+      document.body.style.overscrollBehavior = "none";
+    } else {
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
+      document.body.style.overscrollBehavior = "";
+    }
+  }, [popup, menuOpen]); 
   const [ratings, setRatings] = useState<any>({}); // saved in this browser only: { username: {stars, comment, date} }
   const [rateStars, setRateStars] = useState(0);
   const [rateComment, setRateComment] = useState("");
