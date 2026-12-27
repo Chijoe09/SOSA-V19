@@ -604,7 +604,6 @@ useEffect(() => {
       const clean = normRef(r);
       setTourRef(clean);
       localStorage.setItem("sosa_referred_by", clean);
-      setPopup("tour");
     }
   } catch {}
 }, []);
