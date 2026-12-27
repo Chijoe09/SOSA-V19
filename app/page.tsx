@@ -4,20 +4,27 @@ import { useState, useEffect, useRef } from "react";
 const CATEGORY_MAP: Record<string, string> = {
   "Heel": "Heel Shoes",
   "Flat": "Flat Shoes",
-  "Palm Slide": "Sandals",
+  "Palm Slide": "Palm Slides",
+  "Palm Slides": "Palm Slides",
   "Bag": "Bags",
   "Hand Bag": "Bags",
-  "Native": "Native Wears",
+  "Native": "Native Wear",
+  "Native Wears": "Native Wear",
+  "Male Native Wears": "Native Wear",
+  "Sports Wears": "Sportswear",
+  "Caps": "Hats",
+  "Wedge": "Wedges",
 };
 
 const MAIN_CATEGORIES = [
-  "All", "Bags", "Flat Shoes", "Heel Shoes", "Trainers", "Sandals",
-  "Jeans", "Shirts", "Suits", "Native Wears", "Singlets", "Boxers", "Belts", "Caps", "Sports Wears", "NEW"
+  "All", "NEW", "Bags", "Flat Shoes", "Heel Shoes", "Wedges",
+  "Palm Slides", "Trainers", "Sandals", "Native Wear", "Shirts",
+  "Jeans", "Suits", "Jackets", "Sportswear", "Singlets", "Boxers",
+  "Belts", "Hats", "Handmade"
 ];
 
-const SHOE_CATEGORIES = ["Flat Shoes", "Heel Shoes", "Trainers", "Sandals"];
+const SHOE_CATEGORIES = ["Flat Shoes", "Heel Shoes", "Wedges", "Palm Slides", "Trainers", "Sandals"];
 const BAG_CATEGORIES = ["Bags"];
-
 const SYNONYMS: Record<string, string[]> = {
   "hand bag": ["hand bags", "handbag", "bag", "purse"],
   "handbag": ["hand bags", "bag"],
