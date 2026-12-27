@@ -262,7 +262,7 @@ colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
         <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price (Pi) e.g. 0.05" inputMode="decimal" style={input} />
         <select value={category} onChange={(e) => setCategory(e.target.value)} style={input}>
   <option value="">Select category</option>
-  {["Flat Shoes","Heel Shoes","Trainers","Sandals","Jeans","Shirts","Suits","Native Wears","Singlets","Boxers","Belts","Caps","Sports Wears","Bags"].map((c) => (
+ {["Bags","Flat Shoes","Heel Shoes","Wedges","Palm Slides","Trainers","Sandals","Native Wear","Shirts","Jeans","Suits","Jackets","Sportswear","Singlets","Boxers","Belts","Hats","Handmade"].map((c) => (
     <option key={c} value={c}>{c}</option>
   ))}
 </select>
