@@ -56,9 +56,25 @@ const store = {
     mem.set(key, String(n));
     return n;
   },
+      async bonus(user: string, pts: number) {
+    if (persistent()) await redis(["HINCRBYFLOAT", "sosa:lb:bonus", user, String(pts)]);
+    else mem.set("bonus:" + user, String(Number(mem.get("bonus:" + user) || 0) + pts));
+  },
+  async getBonus(user: string): Promise<number> {
+    if (persistent()) return Number((await redis(["HGET", "sosa:lb:bonus", user])) || 0);
+    return Number(mem.get("bonus:" + user) || 0);
+  },
+  async pushList(key: string, val: string) {
+    if (persistent()) await redis(["LPUSH", key, val]);
+    else mem.set(key, JSON.stringify([JSON.parse(val), ...JSON.parse(mem.get(key) || "[]")]));
+  },
+  async getList(key: string): Promise<any[]> {
+    const raw = persistent() ? ((await redis(["LRANGE", key, 0, 99])) || []) : JSON.parse(mem.get(key) || "[]");
+    return raw.map((x: any) => { try { return typeof x === "string" ? JSON.parse(x) : x; } catch { return null; } }).filter(Boolean);
+  },
 };
 
-const clean = (v: any) => String(v ?? "").trim().replace(/^@/, "").toUpperCase().replace(/[^A-Z0-9_]/g, "");
+const clean = (v: any) => String(v ?? "").trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "");
 const info = () => (persistent() ? { persistent: true, storage: "kv" } : { persistent: false, storage: "memory", warning: WARNING });
 
 // POST { referrerCode, buyerUsername, orderCode, paymentId }
@@ -112,6 +128,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, awarded: false, reason: "order_already_counted", verified, ...info() });
     }
     const count = await store.incr("ref:count:" + referrer);
+    await store.bonus(referrer, POINTS_PER_REFERRAL);
+await store.bonus(buyer, WELCOME_POINTS);
+await store.pushList("ref:list:" + referrer, JSON.stringify({ buyer, orderCode, points: POINTS_PER_REFERRAL, date: new Date().toISOString() }));
     return NextResponse.json({ ok: true, awarded: true, referralCount: count, referrerPoints: count * POINTS_PER_REFERRAL, verified, ...info() });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message || "Server error", ...info() }, { status: 500 });
@@ -125,12 +144,16 @@ export async function GET(req: Request) {
     if (!code) return NextResponse.json({ ok: false, error: "code required" }, { status: 400 });
     const count = Number((await store.get("ref:count:" + code)) || 0);
     const asBuyer = await store.get("ref:buyer:" + code);
+    const referrals = await store.getList("ref:list:" + code);
+    const bonusPoints = await store.getBonus(code);
     return NextResponse.json({
       ok: true,
       code,
       referralCount: count,
       referralPoints: count * POINTS_PER_REFERRAL,
       welcomePoints: asBuyer ? WELCOME_POINTS : 0,
+      referrals,
+      bonusPoints,
       ...info(),
     });
   } catch (e: any) {
