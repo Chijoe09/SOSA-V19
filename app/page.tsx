@@ -1547,6 +1547,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
           <div style={{ background: "#fff", color: "#000", width: "100%", maxWidth: 480, maxHeight: "85vh", overflowY: "auto", borderRadius: "16px 16px 0 0", padding: 16 }}>
             <button onClick={() => setPanel(null)} style={{ background: "#000", color: "#fff", border: 0, borderRadius: 20, padding: "6px 12px", fontSize: 12 }}>← Back to Shop</button>
             <h2 style={{ margin: "10px 0" }}>📦 My Orders ({orders.length})</h2>
+            <button onClick={() => { if (user) syncOrdersFromServer(user); }} style={{ background: "#f59e0b", color: "#000", border: 0, borderRadius: 20, padding: "6px 14px", fontSize: 12, fontWeight: 800, marginBottom: 10 }}>🔄 Refresh Orders</button>
             {orders.length === 0 && <p style={{ fontSize: 13, color: "#555" }}>No orders yet.</p>}
             {orders.map((o) => (
               <div key={o.id} style={{ border: "1px solid #eee", borderRadius: 10, padding: 10, marginBottom: 10 }}>
