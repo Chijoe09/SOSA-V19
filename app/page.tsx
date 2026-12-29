@@ -441,6 +441,12 @@ const myPoints = orders
   const [choices, setChoices] = useState<any>({});
   const [orderCode, setOrderCode] = useState(() => newOrderCode());
   const [user, setUser] = useState<string | null>(null); // Pi username of the logged-in buyer
+  const [myRef, setMyRef] = useState<any>(null);
+useEffect(() => {
+  if (!user) return;
+  fetch("/api/referral?code=" + encodeURIComponent(user), { cache: "no-store" })
+    .then((r) => r.json()).then(setMyRef).catch(() => {});
+}, [user]);
   const [ready, setReady] = useState(false);
   const [loginMsg, setLoginMsg] = useState("");
   // Stuck (incomplete) Pi payment found by Pi.authenticate
