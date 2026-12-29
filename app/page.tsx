@@ -1347,6 +1347,14 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       {menuUI}
       {popupUI}
       {appTourUI}
+      {myRef?.ok && (
+  <div style={{padding:"10px 14px",margin:"10px 12px",border:"1px solid #333",borderRadius:12,fontSize:14}}>
+    <b>Your referrals:</b> {myRef.count} joined
+    {myRef.referrals?.length > 0 && (
+      <div style={{opacity:.8,marginTop:4}}>{myRef.referrals.join(", ")}</div>
+    )}
+  </div>
+)}
       {welcomeOpen && (
         <div role="dialog" aria-label="Welcome" style={{ position: "fixed", inset: 0, zIndex: 95, background: "#000", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 20, textAlign: "center", boxSizing: "border-box", overflowY: "auto" }}>
           <button aria-label="Close" onClick={closeWelcome} style={{ position: "absolute", top: 12, right: 14, background: "transparent", border: 0, color: "#fff", fontSize: 22, fontWeight: 800, lineHeight: 1, padding: 8 }}>X</button>
