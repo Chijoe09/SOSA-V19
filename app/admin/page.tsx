@@ -90,7 +90,7 @@ const [uploadingColor, setUploadingColor] = useState("");
   const loadOrders = async () => { try { setOrders((await api("/api/admin/orders")).orders); setOrdErr(""); } catch (e: any) { setOrdErr(e.message); } };
   const loadAll = () => { loadSummary(); loadProducts(); loadOrders(); };
   useEffect(() => { const t = setInterval(() => { if (pwRef.current) loadOrders(); }, 10000); return () => clearInterval(t); }, []);
-useEffect(() => { if (!orders.length) return; const ids = new Set(orders.map((o: any) => String(o.id))); if (seenOrdersRef.current && orders.some((o: any) => !seenOrdersRef.current!.has(String(o.id)) && o.status === "PAID")) { try { navigator.vibrate([300, 100, 300, 100, 300]); const ctx = new AudioContext(); const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.connect(g); g.connect(ctx.destination); osc.frequency.value = 880; g.gain.value = 0.2; osc.start(); osc.stop(ctx.currentTime + 0.6); } catch {} } seenOrdersRef.current = ids; }, [orders]);
+useEffect(() => { if (!orders.length) return; const key = (o: any) => String(o.id || o.code || o.orderId || o.order_id || o.createdAt || o.created_at); const ids = new Set(orders.map(key)); if (seenOrdersRef.current && orders.some((o: any) => !seenOrdersRef.current!.has(key(o)) && o.status === "PAID")) { try { navigator.vibrate([300, 100, 300, 100, 300]); const ctx = new AudioContext(); ctx.resume(); const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.connect(g); g.connect(ctx.destination); osc.frequency.value = 880; g.gain.value = 0.2; osc.start(); osc.stop(ctx.currentTime + 0.6); } catch {} } seenOrdersRef.current = ids; }, [orders]);
 
   const enter = async (password: string) => {
     try {
