@@ -717,6 +717,7 @@ variantStock: r.variantStock || r.variant_stock || {},
   
   // Reload the board EVERY time the Leadership Board opens
   useEffect(() => { if (panel === "board") loadSharedBoard(); }, [panel]);
+  useEffect(() => { if (panel === "orders" && user) syncOrdersFromServer(user); }, [panel]);
 
   // ===== App Tour (replayable from the side menu) =====
   const [appTourOpen, setAppTourOpen] = useState(false);
