@@ -1150,6 +1150,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
         </div>
 
         <button onClick={menuOpenBoard} style={mItem}><span>🏆 Leadership Board</span></button>
+        {myRef && <div style={mItem}><span>🎁 My Referrals</span><span style={mSub}>{myRef.count} joined · {myRef.bonusPoints} bonus points{myRef.referrals?.length ? " · " + myRef.referrals.map((r:any)=>"@"+(r.buyer||r)).join(", ") : ""}</span></div>}
         <button onClick={() => menuOpenPopup("track")} style={mItem}><span>📦 Track Order</span></button>
         <button onClick={() => menuOpenPopup("rate")} style={mItem}><span>⭐ Rate Us{ratingAvg ? <span style={mSub}>Average ★ {ratingAvg}</span> : null}</span></button>
         <a href={SOSA_WHATSAPP} target="_blank" rel="noopener noreferrer" onClick={closeMenu} style={mItem}><span>💬 WhatsApp Us</span></a>
