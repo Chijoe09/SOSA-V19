@@ -1349,7 +1349,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       {appTourUI}
       {myRef?.ok && (
   <div style={{padding:"10px 14px",margin:"10px 12px",border:"1px solid #333",borderRadius:12,fontSize:14}}>
-    <b>Your referrals:</b> {myRef.count} joined
+    <b>Your referrals:</b> {myRef.referralCount ?? 0} joined · {myRef.bonusPoints ?? 0} bonus points
     {myRef.referrals?.length > 0 && (
       <div style={{opacity:.8,marginTop:4}}>{myRef.referrals.join(", ")}</div>
     )}
