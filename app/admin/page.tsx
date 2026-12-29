@@ -51,6 +51,7 @@ export default function AdminPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [prodErr, setProdErr] = useState("");
   const [orders, setOrders] = useState<any[]>([]);
+  const seenOrdersRef = useRef<Set<string> | null>(null);
   const [ordErr, setOrdErr] = useState("");
   const [busyId, setBusyId] = useState("");
   // product form
@@ -88,6 +89,8 @@ const [uploadingColor, setUploadingColor] = useState("");
   const loadProducts = async () => { try { setProducts((await api("/api/admin/products")).products); setProdErr(""); } catch (e: any) { setProdErr(e.message); } };
   const loadOrders = async () => { try { setOrders((await api("/api/admin/orders")).orders); setOrdErr(""); } catch (e: any) { setOrdErr(e.message); } };
   const loadAll = () => { loadSummary(); loadProducts(); loadOrders(); };
+  useEffect(() => { const t = setInterval(() => { if (pwRef.current) loadOrders(); }, 10000); return () => clearInterval(t); }, []);
+useEffect(() => { if (!orders.length) return; const ids = new Set(orders.map((o: any) => String(o.id))); if (seenOrdersRef.current && orders.some((o: any) => !seenOrdersRef.current!.has(String(o.id)) && o.status === "PAID")) { try { navigator.vibrate([300, 100, 300, 100, 300]); const ctx = new AudioContext(); const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.connect(g); g.connect(ctx.destination); osc.frequency.value = 880; g.gain.value = 0.2; osc.start(); osc.stop(ctx.currentTime + 0.6); } catch {} } seenOrdersRef.current = ids; }, [orders]);
 
   const enter = async (password: string) => {
     try {
