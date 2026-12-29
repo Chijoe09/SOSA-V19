@@ -1030,11 +1030,11 @@ if (stockMsg) { setPayStatus("⚠ " + stockMsg + ". Remove it from your cart, th
           saveOrder("PAID", txid, orderCode, paymentId); // cart is cleared ONLY here, after success
           try {
   const referrerCode = tourRef || localStorage.getItem("sosa_referred_by") || "";
-  if (referrerCode && user?.username) {
+  if (referrerCode && user) {
     await fetch("/api/referral", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ referrerCode, buyerUsername: user.username, orderCode, paymentId }),
+      body: JSON.stringify({ referrerCode, buyerUsername: user, orderCode, paymentId }),
     });
   }
 } catch {}
