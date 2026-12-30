@@ -88,7 +88,8 @@ const [uploadingColor, setUploadingColor] = useState("");
   const loadSummary = async () => { try { setSum(await api("/api/admin/summary")); setSumErr(""); } catch (e: any) { setSumErr(e.message); } };
   const loadProducts = async () => { try { setProducts((await api("/api/admin/products")).products); setProdErr(""); } catch (e: any) { setProdErr(e.message); } };
   const loadOrders = async () => { try { setOrders((await api("/api/admin/orders")).orders); setOrdErr(""); } catch (e: any) { setOrdErr(e.message); } };
-  const loadAll = () => { loadSummary(); loadProducts(); loadOrders(); };
+  const [refreshMsg, setRefreshMsg] = useState("");
+  const loadAll = async () => { setRefreshMsg("Refreshing..."); await Promise.all([loadSummary(), loadProducts(), loadOrders()]); setRefreshMsg("✓ Updated"); setTimeout(() => setRefreshMsg(""), 2000); };
   useEffect(() => { const t = setInterval(() => { if (pwRef.current) loadOrders(); }, 10000); return () => clearInterval(t); }, []);
 useEffect(() => { if (!orders.length) return; if (seenOrdersRef.current && orders.length > seenOrdersRef.current.size) { try { navigator.vibrate([300, 100, 300, 100, 300]); const ctx = new AudioContext(); ctx.resume(); const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.connect(g); g.connect(ctx.destination); osc.frequency.value = 880; g.gain.value = 0.2; osc.start(); osc.stop(ctx.currentTime + 0.6); } catch {} } seenOrdersRef.current = new Set(orders.map((_: any, i: number) => String(i))); }, [orders]);
   const enter = async (password: string) => {
@@ -243,7 +244,7 @@ colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <h1 style={{ fontSize: 20, margin: 0, fontWeight: 900 }}>SOSA Admin</h1>
         <div style={{ display: "flex", gap: 6 }}>
-          <button onClick={loadAll} style={greyBtn}>Refresh</button>
+          <button onClick={loadAll} style={greyBtn}>{refreshMsg || "↻ Refresh"}</button>
           <button onClick={logout} style={greyBtn}>Logout</button>
         </div>
       </div>
