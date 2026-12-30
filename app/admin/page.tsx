@@ -44,6 +44,7 @@ export default function AdminPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
+  const [role, setRole] = useState("");
   const [pw, setPw] = useState("");
   const [loginErr, setLoginErr] = useState("");
   const [sum, setSum] = useState<any>(null);
@@ -99,7 +100,7 @@ useEffect(() => { if (!orders.length) return; if (seenOrdersRef.current && order
       if (!r.ok || !j.ok) { setLoginErr(j.error || "Could not log in"); return false; }
       pwRef.current = password;
       try { sessionStorage.setItem(PW_KEY, password); } catch {}
-      setLoginErr(""); setAuthed(true);
+      setLoginErr(""); setRole(j.role || ""); setAuthed(true);
       return true;
     } catch { setLoginErr("Network error. Try again."); return false; }
   };
@@ -250,8 +251,8 @@ colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
       </div>
 
       {/* A) DAILY SALES */}
-      <h2 style={{ fontSize: 16, margin: "16px 0 0", color: "#f5b301" }}>Sales</h2>
-      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+      <h2 style={{ display: role === "admin" ? "block" : "none", fontSize: 16, margin: "16px 0 0", color: "#f5b301" }}>Sales</h2>
+      <div style={{ display: role === "admin" ? "flex" : "none", gap: 8, marginTop: 8 }}>
         {box("Today", sum && sum.today)}
         {box("Yesterday", sum && sum.yesterday)}
         {box("Total", sum && sum.total)}
@@ -259,8 +260,8 @@ colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
       {sumErr && <div style={errBox}>Sales: {sumErr}</div>}
 
       {/* B) PRODUCTS */}
-      <h2 id="product-form" style={{ fontSize: 16, margin: "22px 0 0", color: "#f5b301" }}>{editId ? "Edit product" : "Add product"}</h2>
-      <div style={card}>
+      <h2 id="product-form" style={{ display: role === "admin" ? "block" : "none", fontSize: 16, margin: "22px 0 0", color: "#f5b301" }}>{editId ? "Edit product" : "Add product"}</h2>
+      <div style={{ ...card, display: role === "admin" ? "block" : "none" }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" style={{ ...input, marginTop: 0 }} />
         <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price (Pi) e.g. 0.05" inputMode="decimal" style={input} />
         <select value={category} onChange={(e) => setCategory(e.target.value)} style={input}>
@@ -309,11 +310,11 @@ colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
         </div>
       </div>
 
-      <h2 style={{ fontSize: 16, margin: "22px 0 0", color: "#f5b301" }}>Products ({products.length})</h2>
+      <h2 style={{ display: role === "admin" ? "block" : "none", fontSize: 16, margin: "22px 0 0", color: "#f5b301" }}>Products ({products.length})</h2>
       {prodErr && <div style={errBox}>Products: {prodErr}</div>}
       {products.length === 0 && !prodErr && <p style={{ fontSize: 13, color: "#888" }}>No products in Supabase yet.</p>}
       {products.map((p) => (
-        <div key={p.id} style={{ ...card, opacity: p.is_visible ? 1 : 0.6 }}>
+        <div key={p.id} style={{ ...card, display: role === "admin" ? "block" : "none", opacity: p.is_visible ? 1 : 0.6 }}>
           <div style={{ display: "flex", gap: 10 }}>
             {(p.image_url || Object.values(p.color_images || {})[0]) ? <img src={p.image_url || Object.values(p.color_images || {})[0]} alt={p.name} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, flexShrink: 0 }} /> : <div style={{ width: 64, height: 64, borderRadius: 8, background: "#222", color: "#777", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>No photo</div>}
             <div style={{ minWidth: 0 }}>
