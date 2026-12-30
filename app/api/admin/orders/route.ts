@@ -1,21 +1,21 @@
 import { NextResponse } from "next/server";
-import { adminError, fail, sbRest, str } from "../../_lib/sb";
+import { staffError, roleOf, fail, sbRest, str } from "../../_lib/sb";
 
 export const dynamic = "force-dynamic";
 
 // GET -> orders, newest first
 export async function GET(req: Request) {
-  const bad = adminError(req);
+  const bad = staffError(req);
   if (bad) return bad;
   try {
     const { data } = await sbRest("orders?select=*&order=created_at.desc&limit=500");
-    return NextResponse.json({ ok: true, orders: Array.isArray(data) ? data : [] });
+    return NextResponse.json({ ok: true, role: roleOf(req), orders: Array.isArray(data) ? data : [] });
   } catch (e: any) { return fail(e); }
 }
 
 // PATCH { id, status } -> NEW -> SENT -> DELIVERED. Forward only. DELIVERED is locked.
 export async function PATCH(req: Request) {
-  const bad = adminError(req);
+  const bad = staffError(req);
   if (bad) return bad;
   try {
     const body: any = await req.json().catch(() => ({}));
