@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminError, fail, num, sbRest } from "../../_lib/sb";
+import { staffError, fail, num, sbRest } from "../../_lib/sb";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
 // GET -> Today / Yesterday / Total, counted from the Supabase `orders` table (Lagos days)
 export async function GET(req: Request) {
-  const bad = adminError(req);
+  const bad = staffError(req);
   if (bad) return bad;
   try {
     const lagosNow = new Date(Date.now() + LAGOS_MS);
