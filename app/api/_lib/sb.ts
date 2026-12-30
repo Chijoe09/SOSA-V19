@@ -58,6 +58,16 @@ export function adminError(req: Request): NextResponse | null {
   if (a.length !== b.length || !timingSafeEqual(a, b)) return NextResponse.json({ ok: false, error: "Wrong admin password" }, { status: 401 });
   return null;
 }
+export function roleOf(req: Request): "admin" | "staff" | null {
+  const got = Buffer.from(req.headers.get("x-admin-password") || "");
+  const eq = (s: string) => { const b = Buffer.from(s || ""); return !!s && got.length === b.length && timingSafeEqual(got, b); };
+  if (eq(process.env.ADMIN_PASSWORD || "")) return "admin";
+  if (eq(process.env.STAFF_PASSWORD || "")) return "staff";
+  return null;
+}
+export function staffError(req: Request): NextResponse | null {
+  return roleOf(req) ? null : NextResponse.json({ ok: false, error: "Wrong password" }, { status: 401 });
+}
 
 export const num = (v: any, def = 0) => {
   const n = Number(v);
