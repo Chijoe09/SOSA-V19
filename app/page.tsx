@@ -1481,7 +1481,7 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
       </div>
       <p style={{ fontWeight: 800, margin: "10px 0 0" }}>{selected.name}</p>
       <p style={{ color: "#b45309", fontWeight: 800, margin: "4px 0" }}>{selected.price}</p>
-      <p style={{ fontSize: 13, color: "#444" }}>{selected.desc}</p>
+      <p style={{ fontSize: 13, color: "#444", lineHeight: 1.5, margin: "8px 0" }}>{selected.description || selected.desc}</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
   <select value={selected.size} onChange={(e) => setSelected({ ...selected, size: e.target.value })} style={{ ...selSt, ...boldSel }}>
     {sizesFor(selected).map((s) => <option key={s} value={s}>{s}</option>)}
