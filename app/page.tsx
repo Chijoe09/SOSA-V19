@@ -1501,8 +1501,8 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
           <div style={{ background: "#000", color: "#fff", width: "100%", maxWidth: 480, maxHeight: "92vh", overflowY: "auto", borderRadius: "16px 16px 0 0", padding: 16 }}>
             <button onClick={() => { setPanel(null); setPayStatus(""); }} style={{ background: "#fff", color: "#000", border: 0, borderRadius: 20, padding: "6px 12px", fontSize: 12, fontWeight: 700 }}>← Back to Shop</button>
             <h2 style={{ margin: "14px 0", fontSize: 26 }}>Your Cart</h2>
-            {payStatus && <div style={{ background: "#fff3cd", color: "#000", borderRadius: 8, padding: 10, fontSize: 12, fontWeight: 700, marginBottom: 10 }}>{payStatus}</div>}
-            {orderProblem && (<div onClick={() => retrySaveOrder()} style={{ color: "#fff", background: "#7f1d1d", borderRadius: 8, padding: 10, fontSize: 12, fontWeight: 700, marginBottom: 10, textAlign: "left", cursor: "pointer" }}>{orderProblem} - TAP TO RETRY</div>)}
+           <style>{`@keyframes blinkRed{0%,100%{opacity:1;box-shadow:0 0 0 3px #ff0000}50%{opacity:.3;box-shadow:0 0 0 6px #ff0000}}`}</style>
+{payStatus && <div style={{ background: "#fff3cd", color: "#b00000", border: "3px solid #ff0000", borderRadius: 8, padding: 12, fontSize: 15, fontWeight: 900, marginBottom: 10, textAlign: "center", animation: payStatus.includes("Please enter") ? "blinkRed 0.7s infinite" : "none" }}>{payStatus}</div>}
             {cart.length === 0 && <p style={{ fontSize: 13, color: "#ccc" }}>Your cart is empty. Tap Add to Cart on any product.</p>}
             {cart.map((item) => (
               <div key={item.key} style={{ marginBottom: 12 }}>
