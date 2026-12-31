@@ -338,10 +338,14 @@ colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
       {orders.map((o) => {
         const items: any[] = Array.isArray(o.items) ? o.items : [];
         const st = String(o.status || "NEW").toUpperCase();
-        // FIXED: PAID gets its own green color, no longer falls through to white NEW
-        const btn: any = st === "DELIVERED"
-          ? { background: "#00843d", color: "#fff" }
-          : st === "SENT" ? { background: "#f5b301", color: "#000" } : st === "PAID" ? { background: "#00843d", color: "#fff" } : { background: "#fff", color: "#000" };
+       const isDel = !String(o.buyer_address || "").toUpperCase().startsWith("SELF PICKUP");
+const overdue = !!o.sent_at && Date.now() - new Date(o.sent_at).getTime() > 3600000;
+const btn: any = st === "DELIVERED" ? { background: "#00843d", color: "#fff" }
+  : st === "SENT" && isDel && overdue ? { background: "#dc2626", color: "#fff" }
+  : st === "SENT" && isDel ? { background: "#7c3aed", color: "#fff" }
+  : st === "SENT" ? { background: "#f5b301", color: "#000" }
+  : st === "PAID" ? { background: "#2563eb", color: "#fff" }
+  : { background: "#fff", color: "#000" };
         return (
           <div key={o.id} style={card}>
             <div style={{ fontSize: 12, color: "#aaa" }}>{lagosTime(o.created_at)}</div>
@@ -355,7 +359,7 @@ colorsText.split(",").map((s) => s.trim()).filter(Boolean).forEach((c) =>
             <div style={{ fontSize: 11, color: "#777", marginTop: 2, wordBreak: "break-all" }}>{o.order_code} {o.buyer_username ? "• @" + o.buyer_username : ""}</div>
             <button onClick={() => advance(o)} disabled={st === "DELIVERED" || busyId === "o" + o.id} style={{ ...btn, border: 0, borderRadius: 20, padding: "12px 14px", fontWeight: 800, fontSize: 14, width: "100%", marginTop: 10, opacity: busyId === "o" + o.id ? 0.6 : 1 }}>
               {/* FIXED: PAID no longer shows as NEW */}
-              {st === "DELIVERED" ? "DELIVERED ✓ (locked)" : st === "SENT" ? "SENT - tap to mark DELIVERED" : st === "PAID" ? "PAID - tap to mark SENT" : "NEW - tap to mark SENT"}
+             {st === "DELIVERED" ? "DELIVERED ✓ (locked)" : st === "SENT" ? (isDel ? (overdue ? "🚚 SENT 1hr+ - call buyer, tap DELIVERED" : "🚚 SENT - waiting buyer") : "SENT - tap to mark DELIVERED") : st === "PAID" ? "PAID - tap to mark SENT" : "NEW - tap to mark SENT"}
             </button>
           </div>
         );
