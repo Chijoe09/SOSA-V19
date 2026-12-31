@@ -1564,6 +1564,15 @@ const myBoardIdx = boardAll.findIndex((u) => u.you);
                 {o.status && o.status.includes("PENDING") && <div style={{ fontSize: 11, color: "#555", background: "#fff3cd", borderRadius: 6, padding: 6, marginTop: 4, lineHeight: 1.4 }}>This order is NOT reserved. Your shoes are still available for other customers to buy. To secure your goods, pay now. To pay later, come to the shop with this barcode within 24 hours.</div>}
                 {o.txid && <div style={{ fontSize: 11, color: "#555", wordBreak: "break-all" }}>Tx: {o.txid}</div>}
                 <Barcode code={o.code} deliveryType={o.deliveryType} />
+                {o.status === "SENT" && o.deliveryType === "delivery" && (
+  <button onClick={async () => {
+    if (!confirm("Confirm you received this order?")) return;
+    const r = await fetch("/api/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order_code: o.code, username: user }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { alert(d.error || "Failed"); return; }
+    await syncOrdersFromServer(user);
+  }} style={{ width: "100%", marginTop: 8, background: "#16a34a", color: "#fff", border: 0, borderRadius: 10, padding: 12, fontWeight: 800 }}>✓ I Received My Order</button>
+)}
               </div>
             ))}
           </div>
