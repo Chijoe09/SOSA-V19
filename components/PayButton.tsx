@@ -15,7 +15,7 @@ export default function PayButton({ amount, memo }: { amount: number; memo: stri
   useEffect(() => {
     const Pi = (window as any).Pi;
     if (!Pi) return setStatus("Pi SDK not loaded: open in Pi Browser");
-    Pi.init({ version: "2.0", sandbox: true });
+    Pi.init({ version: "2.0", sandbox: false });
     Pi.authenticate(["username", "payments"], (p: any) =>
       post("/api/pi/incomplete", { paymentId: p.identifier, txid: p.transaction?.txid })
     )
