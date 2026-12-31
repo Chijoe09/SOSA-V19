@@ -346,11 +346,12 @@ const btn: any = st === "DELIVERED" ? { background: "#00843d", color: "#fff" }
   : st === "SENT" ? { background: "#f5b301", color: "#000" }
   : st === "PAID" ? { background: "#2563eb", color: "#fff" }
   : { background: "#fff", color: "#000" };
+      const wa = String(o.buyer_phone || "").replace(/\D/g, "").replace(/^0/, "234");
         return (
           <div key={o.id} style={card}>
             <div style={{ fontSize: 12, color: "#aaa" }}>{lagosTime(o.created_at)}</div>
             <div style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>{o.buyer_name}</div>
-            <div style={{ fontSize: 13 }}>Phone: <a href={"tel:" + o.buyer_phone} style={{ color: "#f5b301" }}>{o.buyer_phone}</a></div>
+           <div style={{ fontSize: 13 }}>Phone: <a href={"tel:" + o.buyer_phone} style={{ color: "#f5b301" }}>{o.buyer_phone}</a> <a href={"https://wa.me/" + wa + "?text=" + encodeURIComponent("Hello " + (o.buyer_name || "") + ", SOSA OUTFITS about your order")} target="_blank" style={{ background: "#25d366", color: "#000", fontWeight: 800, padding: "3px 9px", borderRadius: 8, textDecoration: "none", marginLeft: 6 }}>💬 WhatsApp</a></div>
             <div style={{ fontSize: 13, wordBreak: "break-word" }}>Address: {o.buyer_address}</div>
             <div style={{ fontSize: 13, marginTop: 6 }}>
               {items.map((it, j) => <div key={j}>• {it.name} - {it.color} / {it.size} x {it.qty} - {it.price}</div>)}
