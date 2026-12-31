@@ -100,3 +100,19 @@ export async function GET(req: Request) {
     return fail(e, 400);
   }
 }
+// PATCH - buyer confirms delivery. Only SENT delivery orders, only own username+code.
+export async function PATCH(req: Request) {
+  try {
+    const b: any = await req.json().catch(() => ({}));
+    const code = str(b.order_code, 40).toUpperCase();
+    const username = str(b.username, 60);
+    if (!code || !username) return NextResponse.json({ ok: false, error: "code and username required" }, { status: 400 });
+    const { data } = await sbRest(`orders?order_code=eq.${encodeURIComponent(code)}&buyer_username=eq.${encodeURIComponent(username)}&select=*`, { method: "GET" });
+    const o = Array.isArray(data) ? data[0] : null;
+    if (!o) return NextResponse.json({ ok: false, error: "Order not found" }, { status: 404 });
+    if (o.status !== "SENT") return NextResponse.json({ ok: false, error: "Order is not SENT yet" }, { status: 400 });
+    if (o.delivery_type !== "delivery") return NextResponse.json({ ok: false, error: "Pickup orders are confirmed in shop" }, { status: 400 });
+    await sbRest(`orders?order_code=eq.${encodeURIComponent(code)}`, { method: "PATCH", body: { status: "DELIVERED" } });
+    return NextResponse.json({ ok: true });
+  } catch (e: any) { return fail(e, 400); }
+}
