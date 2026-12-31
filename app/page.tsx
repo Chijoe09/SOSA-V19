@@ -435,7 +435,7 @@ const myPoints = orders
   const [panel, setPanel] = useState<string | null>(null);
   const [payStatus, setPayStatus] = useState<string>("");
   const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState(() => { try { return localStorage.getItem("sosa_phone") || ""; } catch { return ""; } });
+  const [phone, setPhone] = useState(() => { try { const p = localStorage.getItem("sosa_phone") || ""; return p.length >= 7 ? p : ""; } catch { return ""; } });
   useEffect(()=>{ try{ if(phone) localStorage.setItem("sosa_phone", phone); }catch{} },[phone]);
   const [address, setAddress] = useState("");
   const [deliveryType, setDeliveryType] = useState("delivery");
