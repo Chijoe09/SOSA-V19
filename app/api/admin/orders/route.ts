@@ -24,7 +24,7 @@ export async function PATCH(req: Request) {
   const statusFilter = next === "SENT" ? "in.(NEW,PAID)" : next === "DELIVERED" ? "eq.SENT" : "";
 if (!id || !statusFilter) throw new Error("Status must be SENT or DELIVERED");
 // The update only happens if the order is still in the expected current status (no skipping, no going back)
-const { data } = await sbRest("orders?id=eq." + encodeURIComponent(id) + "&status=" + statusFilter, { method: "PATCH", body: { status: next }, prefer: "return=representation" });
+const { data } = await sbRest("orders?id=eq." + encodeURIComponent(id) + "&status=" + statusFilter, { method: "PATCH", body: { status: next, ...(next === "SENT" ? { sent_at: new Date().toISOString() } : {}) }, prefer: "return=representation" });
 if (!Array.isArray(data) || !data.length) {
   if (!data || !Array.isArray(data) || data.length !== 1) return NextResponse.json({ ok: false, error: "This order is not " + (next === "SENT" ? "NEW/PAID" : "SENT") + " any more (already updated or locked). Refresh." }, { status: 409 });
 }
