@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminError, fail, num, sbRest, str } from "../../_lib/sb";
+import { adminError, staffError, fail, num, sbRest, str } from "../../_lib/sb";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +50,7 @@ function clean(b: any, partial: boolean) {
 
 // GET -> ALL products (including hidden), newest first
 export async function GET(req: Request) {
-  const bad = adminError(req);
+  const bad = staffError(req);
   if (bad) return bad;
   try {
     const { data } = await sbRest("products?select=*&order=created_at.desc&limit=2000");
