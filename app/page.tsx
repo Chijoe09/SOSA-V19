@@ -502,7 +502,7 @@ useEffect(() => {
   useEffect(() => {
     const s = document.createElement("script");
     s.src = "https://sdk.minepi.com/pi-sdk.js"; s.async = true;
-    s.onload = () => { try { (window as any).Pi.init({ version: "2.0", sandbox: true }); piReadyRef.current = false; } catch {} };
+    s.onload = () => { try { (window as any).Pi.init({ version: "2.0", sandbox: window.location.hostname.includes("testnet") }); piReadyRef.current = true; } catch {} };
     document.body.appendChild(s);
   }, []);
 
