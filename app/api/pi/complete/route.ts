@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     if (!paymentId || !txid) {
       return NextResponse.json({ error: "paymentId and txid required" }, { status: 400 });
     }
-    const apiKey = process.env.PI_API_KEY;
+    const host = req.headers.get("host") || ""; const apiKey = host.includes("testnet") ? process.env.PI_API_KEY_TESTNET : process.env.PI_API_KEY;
     if (!apiKey) {
       return NextResponse.json({ error: "PI_API_KEY is not set in Vercel environment variables" }, { status: 500 });
     }
