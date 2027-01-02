@@ -18,7 +18,6 @@ export async function POST(req: Request) {
       metadata: { test: true },
       uid: "18f6fd02-f0f7-4ad5-9461-de433125ad1b",
     });
-    await pi.approvePayment(paymentId);
     const txid = await pi.submitPayment(paymentId);
     await pi.completePayment(paymentId, txid);
     return NextResponse.json({ paymentId, txid });
