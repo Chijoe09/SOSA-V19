@@ -98,7 +98,7 @@ export async function POST(req: Request) {
 
     // Verify it was a REAL completed Pi payment for this order code (needs PI_API_KEY, already used by approve/complete)
     let verified = false;
-    const apiKey = process.env.PI_API_KEY;
+    const host = req.headers.get("host") || ""; const apiKey = host.includes("testnet") ? process.env.PI_API_KEY_TESTNET : process.env.PI_API_KEY;
     if (apiKey) {
       let pr: Response;
       try {
