@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     if (items.some((i: any) => !i.product_id)) throw new Error("Every item needs a product_id");
 
     // verify the payment with Pi
-    const apiKey = process.env.PI_API_KEY;
+    const host = req.headers.get("host") || ""; const apiKey = host.includes("testnet") ? process.env.PI_API_KEY_TESTNET : process.env.PI_API_KEY;
     if (!apiKey) throw new Error("PI_API_KEY is not set in Vercel");
     let pr: Response;
     try {
